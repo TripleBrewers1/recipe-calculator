@@ -68,12 +68,16 @@ td.off{background:var(--off)}
 #ov textarea{flex:1;min-height:300px;font:13px/1.4 ui-monospace,Menlo,monospace;width:100%;background:var(--hop2);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:10px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 [hidden]{display:none!important}
+.lists table{width:max-content;min-width:100%}
+.lists input[data-l$=".n"]{width:230px}.lists input[data-l$=".desc"]{width:220px}.lists input[type=number]{width:96px;min-width:0}
+.lists td.faint{min-width:150px;max-width:340px;white-space:normal}.lists td.faint:last-child{min-width:280px}
+.lists tbody td:first-child,.lists thead th:first-child{position:sticky;left:0;z-index:1;background:var(--bg)}
 .tog{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;font:inherit}
 .tog::before{content:"";width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s;flex:none}
 .tog[aria-expanded=true]::before{transform:rotate(45deg)}
 .tog:focus-visible{outline:3px solid #888;outline-offset:2px}
 section.shut{padding:10px 0}section.shut>.w>:not(h2){display:none!important}
-@media(max-width:600px){.w{padding:0 14px}.share{grid-template-columns:repeat(2,minmax(0,1fr))}h2{font-size:26px}}
+@media(max-width:600px){.lists input[data-l$=".n"]{width:160px;font-size:14px}.lists input[type=number]{width:76px}.lists td{padding:3px 4px}.w{padding:0 14px}.share{grid-template-columns:repeat(2,minmax(0,1fr))}h2{font-size:26px}}
 </style>
 </head>
 <body>
