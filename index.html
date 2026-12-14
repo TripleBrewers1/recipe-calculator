@@ -77,6 +77,12 @@ td.off{background:var(--off)}
 .tog[aria-expanded=true]::before{transform:rotate(45deg)}
 .tog:focus-visible{outline:3px solid #888;outline-offset:2px}
 section.shut{padding:10px 0}section.shut>.w>:not(h2){display:none!important}
+.scroll{max-height:75vh;overflow:auto;overscroll-behavior:contain}
+.scroll thead th{position:sticky;top:0;z-index:2;background:var(--bg);box-shadow:inset 0 -2px 0 var(--rule)}
+.lists thead th:first-child{z-index:3}
+.sub{border-top:1px solid var(--rule);padding:6px 0}.sub h3{margin:4px 0}
+.sub.shut>:not(h3){display:none!important}
+.sub h3 .tog{font:inherit;width:auto;flex:1}
 @media(max-width:600px){.lists input[data-l$=".n"]{width:160px;font-size:14px}.lists input[type=number]{width:76px}.lists td{padding:3px 4px}.w{padding:0 14px}.share{grid-template-columns:repeat(2,minmax(0,1fr))}h2{font-size:26px}}
 </style>
 </head>
@@ -576,6 +582,17 @@ $('#bRefresh').onclick=async e=>{const b=e.target,m=$('#rmsg');
   const b=document.createElement('button');b.type='button';b.className='tog';b.textContent=key;h.textContent='';h.appendChild(b);
   const set=open=>{sec.classList.toggle('shut',!open);b.setAttribute('aria-expanded',open)};set(!!st[key]);
   b.onclick=()=>{const open=sec.classList.contains('shut');set(open);st[key]=open;try{localStorage.setItem('rc-open',JSON.stringify(st))}catch(e){}}});})();
+
+// ---------- Lists page: each list is its own collapsible part
+(()=>{let st={};try{st=JSON.parse(localStorage.getItem('rc-open-lists')||'{}')}catch(e){}
+ const save=()=>{try{localStorage.setItem('rc-open-lists',JSON.stringify(st))}catch(e){}};
+ const box=$('#v-lists .w');[...box.querySelectorAll(':scope>h3')].forEach(h=>{const sub=document.createElement('div');sub.className='sub';h.before(sub);
+  let n=h;const parts=[];while(n&&!(n!==h&&n.tagName==='H3')){parts.push(n);n=n.nextElementSibling}parts.forEach(x=>sub.appendChild(x));
+  const sp=h.querySelector('span');const key=sp.textContent.trim();const b=document.createElement('button');b.type='button';b.className='tog';b.textContent=key;sp.replaceWith(b);
+  const set=open=>{sub.classList.toggle('shut',!open);b.setAttribute('aria-expanded',open)};set(!!st[key]);
+  b.onclick=()=>{const open=sub.classList.contains('shut');set(open);st[key]=open;save()};
+  sub._open=()=>{set(true);st[key]=true;save()}});
+ $('#v-lists').addEventListener('click',e=>{if(e.target.dataset.add)e.target.closest('.sub')?._open?.()},true);})();
 
 // ---------- start
 async function start(){
