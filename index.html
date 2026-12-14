@@ -68,6 +68,10 @@ td.off{background:var(--off)}
 #ov textarea{flex:1;min-height:300px;font:13px/1.4 ui-monospace,Menlo,monospace;width:100%;background:var(--hop2);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:10px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 [hidden]{display:none!important}
+#rfind{max-width:220px;background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.25)}#rfind::placeholder{color:#aaa}
+.hd{display:block;font-size:12px;color:var(--mute);margin:1px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.lfilter{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:14px 0 4px}.lfilter input[type=search]{max-width:320px}
+.lfilter label{display:flex;gap:8px;align-items:center;font-size:15px;white-space:nowrap}.lfilter input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--pri)}
 .lists table{width:max-content;min-width:100%}
 .lists input[data-l$=".n"]{width:230px}.lists input[data-l$=".desc"]{width:220px}.lists input[type=number]{width:96px;min-width:0}
 .lists td.faint{min-width:150px;max-width:340px;white-space:normal}.lists td.faint:last-child{min-width:280px}
@@ -94,6 +98,7 @@ section.shut{padding:10px 0}section.shut>.w>:not(h2){display:none!important}
   <input id="rname" aria-label="Recipe name" data-k="name" autocomplete="off">
   <p class="note" id="rnote" hidden></p>
   <div class="bar">
+   <input id="rfind" type="search" placeholder="Search recipes" aria-label="Search recipes" autocomplete="off">
    <select id="saved" aria-label="Saved recipes"><option value="">Loading recipes…</option></select>
    <button id="bSave" class="pri">Save</button><button id="bCopy">Save as new</button><button id="bNew">New</button><button id="bDel">Delete</button>
    <button id="bYaml">Export Breww YAML</button><button id="bXml">Export BeerXML</button>
@@ -183,6 +188,7 @@ section.shut{padding:10px 0}section.shut>.w>:not(h2){display:none!important}
  <p class="note" id="lstamp"></p>
  <div class="row"><button id="bRefresh">Refresh from Breww now</button><span class="note" id="rmsg" role="status">Runs the Monday refresh straight away. New stock items, prices and units come in; your own entries stay.</span></div>
  <div class="row"><button id="bSaveLists" class="pri">Save lists</button><span class="note" id="lmsg" role="status"></span></div>
+ <div class="lfilter"><input id="lfind" type="search" placeholder="Search all lists" aria-label="Search all lists" autocomplete="off"><label><input type="checkbox" id="lmiss"> Only items with missing data</label><span class="note" id="lcount" style="margin:0"></span></div>
  <h3><span>Malts and grains</span><button data-add="malts">Add malt</button></h3>
  <div class="scroll"><table id="L-malts"></table></div>
  <h3><span>Hops</span><button data-add="hops">Add hop</button></h3>
@@ -258,7 +264,7 @@ const opt=(list,val,label)=>{let h='<option value=""></option>',seen=false;
  for(const it of list){const s=it.n===val;seen=seen||s;h+=`<option value="${esc(it.n)}"${s?' selected':''}>${esc(label?label(it):it.n)}</option>`}
  if(val&&!seen)h+=`<option value="${esc(val)}" selected>${esc(val)} (not in Lists)</option>`;return h};
 const sel=(k,list,val,label)=>`<select data-k="${k}" aria-label="${k}">${opt(list,val,label)}</select>`;
-const hopLabel=h=>h.desc?`${h.n} · ${h.desc}`:h.n;
+const hopLabel=h=>h.n;
 const o=k=>`<td class="n" data-o="${k}"></td>`, c=k=>`<td class="chk" data-o="${k}"></td>`;
 
 function build(){
@@ -282,7 +288,7 @@ function build(){
   return `<tr><td class="lab">${l}</td><td>${numIn(`mash.${k}.0`)}</td>${rng?`<td>${numIn(`mash.${k}.1`)}</td><td>${numIn(`mash.${k}.2`)}</td>`:'<td class="off"></td><td class="off"></td>'}<td>${u}</td></tr>`}).join('')
   .replace('<td class="lab">Base cover liquor (underlet)</td>','<td class="lab">Base cover liquor (underlet)</td>')
   +`<tr><td class="lab">Main mash liquor</td>${o('m.main')}<td class="off"></td><td class="off"></td><td>L</td></tr>`;
- const hopRow=(blk,i,r)=>`<tr><td>${sel(`${blk}.${i}.h`,LISTS.hops,r.h,hopLabel)}</td><td>${sel(`${blk}.${i}.a`,LISTS.adds[blk==='kettle'?'kettle':blk==='whirl'?'whirl':'dry'],r.a)}</td>`
+ const hopRow=(blk,i,r)=>`<tr><td>${sel(`${blk}.${i}.h`,LISTS.hops,r.h,hopLabel)}<span class="hd" data-o="${blk}.${i}.desc"></span></td><td>${sel(`${blk}.${i}.a`,LISTS.adds[blk==='kettle'?'kettle':blk==='whirl'?'whirl':'dry'],r.a)}</td>`
   +(blk==='kettle'?`<td>${numIn(`kettle.${i}.ibu`)}</td><td>${numIn(`kettle.${i}.g`)}</td>`:`<td>${numIn(`${blk}.${i}.p`,1)}</td>${o(`${blk}.${i}.tgt`)}`)
   +['alpha','oil','util','gph','kg','ibu','oilg','price','cost'].map(k=>o(`${blk}.${i}.${k}`)).join('')+c(`${blk}.${i}.chk`)+'</tr>';
  const sub=(blk,l)=>`<tr class="tot"><td>${l}</td><td></td><td></td><td></td><td></td><td></td><td></td>${o(blk+'.tot.gph')}${o(blk+'.tot.kg')}${o(blk+'.tot.ibu')}${o(blk+'.tot.oilg')}<td></td>${o(blk+'.tot.cost')}<td></td></tr>`;
@@ -349,7 +355,7 @@ function calc(){
  R.kettle.forEach((r,i)=>{const h=H(r.h),a=ADD['kettle|'+r.a]||{},al=N(h.alpha),u=N(a.util),ibu=N(r.ibu);
   const gph=ibu>0?(al&&u?ibu*.1/u/(al/100):0):N(r.g),kg=r.h?gph*hl/1000:0,ibuC=ibu>0?ibu:gph*u*al/100/.1,oilg=kg*N(h.oil)*10,cost=kg*N(h.price);
   if(r.h){kIbu+=ibuC;kOil+=oilg}const P=`kettle.${i}.`;
-  Object.assign(O,{[P+'alpha']:r.h?fmt(h.alpha,1):'',[P+'oil']:r.h?fmt(h.oil,1):'',[P+'util']:r.a?pct(u,0):'',[P+'gph']:r.h?fmt(gph,1):'',[P+'kg']:r.h?fmt(kg,3):'',
+  Object.assign(O,{[P+'desc']:r.h?(h.desc||''):'',[P+'alpha']:r.h?fmt(h.alpha,1):'',[P+'oil']:r.h?fmt(h.oil,1):'',[P+'util']:r.a?pct(u,0):'',[P+'gph']:r.h?fmt(gph,1):'',[P+'kg']:r.h?fmt(kg,3):'',
    [P+'ibu']:r.h?fmt(ibuC,1):'',[P+'oilg']:r.h?fmt(oilg,1):'',[P+'price']:r.h&&h.price!=null?gbp(h.price):'',[P+'cost']:r.h?gbp(cost):''});
   O[P+'chk']=!r.h?'':!HOP[r.h]?'Not in Lists':!r.a?'Pick an addition':ibu>0&&!al?'Add alpha on Lists':!ibu&&!N(r.g)?'Enter IBU or g/hL':h.oil==null?'No oil % on Lists':h.price==null?'No price on Lists':'';
   if(r.h&&kg>0)C.kettle.push({n:r.h,a:r.a,kg,alpha:h.alpha,ibu:ibuC});
@@ -361,7 +367,7 @@ function calc(){
   R[blk].forEach((r,i)=>{const h=H(r.h),a=ADD[(blk==='whirl'?'whirl':'dry')+'|'+r.a]||{},p=N(r.p),rt=r.h&&p?tgt*p:0,oil=N(h.oil);
    const kg=r.h&&rt&&oil?rt*N(t.abv)*wort/1000/(oil*10):0,gph=hl?kg*1000/hl:0,u=N(a.util),ibu=gph*u*N(h.alpha)/100/.1,oilg=kg*oil*10,cost=kg*N(h.price);
    if(r.h){sh+=p;og+=oilg}const P=`${blk}.${i}.`;
-   Object.assign(O,{[P+'tgt']:r.h&&p?fmt(rt,2):'',[P+'alpha']:r.h?fmt(h.alpha,1):'',[P+'oil']:r.h?fmt(h.oil,1):'',[P+'util']:r.a?pct(u,0):'',[P+'gph']:r.h?fmt(gph,1):'',
+   Object.assign(O,{[P+'tgt']:r.h&&p?fmt(rt,2):'',[P+'desc']:r.h?(h.desc||''):'',[P+'alpha']:r.h?fmt(h.alpha,1):'',[P+'oil']:r.h?fmt(h.oil,1):'',[P+'util']:r.a?pct(u,0):'',[P+'gph']:r.h?fmt(gph,1):'',
     [P+'kg']:r.h?fmt(kg,3):'',[P+'ibu']:r.h?fmt(ibu,1):'',[P+'oilg']:r.h?fmt(oilg,1):'',[P+'price']:r.h&&h.price!=null?gbp(h.price):'',[P+'cost']:r.h?gbp(cost):''});
    O[P+'chk']=!r.h?'':!HOP[r.h]?'Not in Lists':!r.a?'Pick an addition':!p?'Enter % of stage oil':!oil?'No oil % on Lists, can’t size':u>0&&!N(h.alpha)?'Add alpha on Lists':h.price==null?'No price on Lists':'';
    if(r.h&&kg>0)C[blk].push({n:r.h,a:r.a,kg,alpha:h.alpha,p,pf:r.a==='POST FUGE DH',ibu});
@@ -417,7 +423,7 @@ function paint(){
 // ---------- events
 let tmr;
 $('#v-recipe').addEventListener('input',onIn);$('#v-recipe').addEventListener('change',onIn);$('#rname').addEventListener('input',onIn);
-function onIn(e){const el=e.target,k=el.dataset.k;if(!k)return;let v=el.value;
+function onIn(e){const el=e.target,k=el.dataset.k;if(!k||!el.isConnected)return;let v=el.value;
  if(el.type==='number'){v=v===''?null:parseFloat(v);if(v!=null&&!isFinite(v))return;if(el.dataset.pct&&v!=null)v=v/100}
  else if(el.tagName==='SELECT'&&v==='')v=null;
  setP(R,k,v);paint();clearTimeout(tmr);tmr=setTimeout(saveDraft,400)}
@@ -427,20 +433,23 @@ const strip=r=>{const x=norm(r);delete x.savedAt;delete x.savedBy;return x};
 const say=(m,ms=4000)=>{$('#msg').textContent=m;clearTimeout(say.t);say.t=setTimeout(()=>$('#msg').textContent='',ms)};
 const slug=s=>(s||'recipe').toString().normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'recipe';
 
-function loadRecipe(id,r){curId=id;R=norm(r);build();paint();saveDraft();renderSaved();const n=$('#rnote');n.textContent=R.note||'';n.hidden=!R.note}
-function renderSaved(){const s=$('#saved');const ids=Object.keys(saved).sort((a,b)=>(saved[a].name||'').localeCompare(saved[b].name||''));
- s.innerHTML=(db?'':'<option value="">Saving needs sign-in</option>')+(curId&&!saved[curId]?`<option value="${esc(curId)}" selected>${esc(R.name)} (not saved)</option>`:'')+(!curId?'<option value="" selected>Unsaved recipe</option>':'')
+let baseR='',pend=null;const snap=()=>JSON.stringify(strip(R));const isDirty=()=>!!R&&snap()!==baseR;
+function guard(key,label){if(!isDirty()||pend===key){pend=null;return true}pend=key;clearTimeout(guard.t);guard.t=setTimeout(()=>pend=null,10000);say(`“${R.name}” has unsaved changes. ${label} again within 10 seconds to discard them, or press Save first.`,10000);return false}
+function loadRecipe(id,r){const ae=document.activeElement;if(ae&&ae!==document.body&&ae.id!=='saved'&&ae.id!=='rfind')ae.blur();curId=id;R=norm(r);baseR=snap();pend=null;build();paint();saveDraft();renderSaved();const n=$('#rnote');n.textContent=R.note||'';n.hidden=!R.note}
+function renderSaved(){const s=$('#saved');const q=($('#rfind').value||'').trim().toLowerCase();const ids=Object.keys(saved).filter(i=>!q||(saved[i].name||i).toLowerCase().includes(q)).sort((a,b)=>(saved[a].name||'').localeCompare(saved[b].name||''));
+ s.innerHTML=(q?`<option value="" selected>${ids.length?ids.length+' matching – pick one':'No recipes match'}</option>`:'')+(db?'':'<option value="">Saving needs sign-in</option>')+(!q&&curId&&!saved[curId]?`<option value="${esc(curId)}" selected>${esc(R.name)} (not saved)</option>`:'')+(!q&&!curId?'<option value="" selected>Unsaved recipe</option>':'')
   +[['Your recipes',ids.filter(i=>saved[i].group!=='As brewed')],['As brewed in Breww (last 12 months)',ids.filter(i=>saved[i].group==='As brewed')]].filter(g=>g[1].length)
-   .map(([g,l])=>`<optgroup label="${esc(g)}">`+l.map(i=>`<option value="${esc(i)}"${i===curId?' selected':''}>${esc(saved[i].name||i)}</option>`).join('')+'</optgroup>').join('')}
-$('#saved').addEventListener('change',e=>{const id=e.target.value;if(saved[id]){loadRecipe(id,saved[id]);say('Opened '+(saved[id].name||id))}});
+   .map(([g,l])=>`<optgroup label="${esc(g)}">`+l.map(i=>`<option value="${esc(i)}"${i===curId&&!q?' selected':''}>${esc(saved[i].name||i)}</option>`).join('')+'</optgroup>').join('')}
+$('#saved').addEventListener('change',e=>{const id=e.target.value;if(!saved[id])return;if(!guard('open:'+id,'Pick it')){renderSaved();return}$('#rfind').value='';loadRecipe(id,saved[id]);say('Opened '+(saved[id].name||id))});
+$('#rfind').addEventListener('input',renderSaved);
 async function save(asNew){if(!db){say('Saving needs you to be signed in to claude.ai.');return}
  let id=curId;if(asNew||!id){const base=slug(R.name);id=base;let n=2;while(saved[id]&&(asNew||id!==curId))id=base+'-'+n++;
   if(asNew&&id!==curId&&R.name===saved[curId]?.name){R.name=R.name+' (copy)';$('#rname').value=R.name}}
  if(asNew){delete R.group;delete R.source}
- try{await db.doc('recipes/'+id).set({...JSON.parse(JSON.stringify(R)),savedAt:Date.now()});curId=id;saved[id]=JSON.parse(JSON.stringify(R));renderSaved();dirty();saveDraft();say('Saved '+R.name)}
+ try{await db.doc('recipes/'+id).set({...JSON.parse(JSON.stringify(R)),savedAt:Date.now()});curId=id;saved[id]=JSON.parse(JSON.stringify(R));baseR=snap();renderSaved();dirty();saveDraft();say('Saved '+R.name)}
  catch(e){say('Couldn’t save: '+(e.message||e))}}
 $('#bSave').onclick=()=>save(false);$('#bCopy').onclick=()=>save(true);
-$('#bNew').onclick=()=>{loadRecipe(null,blankRecipe());say('New recipe started. Name it, then save.')};
+$('#bNew').onclick=()=>{if(!guard('new','Press New'))return;loadRecipe(null,blankRecipe());say('New recipe started. Name it, then save.')};
 $('#bDel').onclick=async e=>{const b=e.target;if(!curId||!saved[curId]){say('This recipe isn’t saved, so there’s nothing to delete.');return}
  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Confirm delete';setTimeout(()=>{b.dataset.arm='';b.textContent='Delete'},4000);return}
  b.dataset.arm='';b.textContent='Delete';try{await db.doc('recipes/'+curId).delete();const n=R.name;delete saved[curId];curId=null;renderSaved();say('Deleted '+n)}catch(err){say('Couldn’t delete: '+(err.message||err))}};
@@ -462,6 +471,7 @@ function renderLists(){if(!LISTS)return;
    `<td${it[k]==null||it[k]===''?' style="background:var(--warn)"':''}><input data-l="${L}.${i}.${k}"${ty==='t'?'':' type="number" step="any" inputmode="decimal"'} value="${esc(it[k]??'')}" aria-label="${esc(k)}"></td>`).join('')+'</tr>').join('')+'</tbody>'}
  $('#L-adds').innerHTML='<thead><tr><th>Stage</th><th>Addition</th><th>Utilisation %</th></tr></thead><tbody>'+Object.entries(LISTS.adds).map(([s,a])=>a.map((x,i)=>`<tr><td>${{kettle:'Bittering / kettle',whirl:'Whirlpool',dry:'Dry hop'}[s]}</td><td><input data-l="adds.${s}.${i}.n" value="${esc(x.n)}"></td><td><input type="number" step="any" data-l="adds.${s}.${i}.util" data-pct="1" value="${esc(+(N(x.util)*100).toFixed(4))}"></td></tr>`).join('')).join('')+'</tbody>';
  $('#L-others').innerHTML='<thead><tr><th>Ingredient</th><th>Type</th><th>Unit</th><th class="n">Price</th><th>Source</th></tr></thead><tbody>'+(LISTS.others||[]).map(x=>`<tr><td>${esc(x.n)}</td><td>${esc(x.type)}</td><td>${esc(x.unit)}</td><td class="n">${x.price!=null?gbp(x.price):''}</td><td class="faint" style="font-size:13px">${esc(x.note)}</td></tr>`).join('')+'</tbody>';
+ applyListFilter();
 }
 $('#v-lists').addEventListener('change',e=>{const el=e.target,k=el.dataset.l;if(!k)return;let v=el.value;
  if(el.type==='number'){v=v===''?null:parseFloat(v);if(el.dataset.pct&&v!=null)v=v/100}else v=v.trim()||null;
@@ -591,8 +601,18 @@ $('#bRefresh').onclick=async e=>{const b=e.target,m=$('#rmsg');
   const sp=h.querySelector('span');const key=sp.textContent.trim();const b=document.createElement('button');b.type='button';b.className='tog';b.textContent=key;sp.replaceWith(b);
   const set=open=>{sub.classList.toggle('shut',!open);b.setAttribute('aria-expanded',open)};set(!!st[key]);
   b.onclick=()=>{const open=sub.classList.contains('shut');set(open);st[key]=open;save()};
-  sub._open=()=>{set(true);st[key]=true;save()}});
+  sub._open=()=>{set(true);st[key]=true;save()};sub._show=f=>set(f||!!st[key])});
  $('#v-lists').addEventListener('click',e=>{if(e.target.dataset.add)e.target.closest('.sub')?._open?.()},true);})();
+
+// ---------- Lists search and missing-data filter
+const MISS={malts:['ext','col','price'],hops:['alpha','oil','price'],salts:['price'],others:['price']};
+function applyListFilter(){if(!LISTS)return;const q=($('#lfind').value||'').trim().toLowerCase(),m=$('#lmiss').checked,on=!!(q||m);let shown=0,total=0;
+ for(const sub of $$('#v-lists .sub')){const t=sub.querySelector('table');const L=t?.id.replace('L-','');
+  if(!MISS[L]){sub.hidden=on;continue}let n=0;
+  [...t.tBodies[0]?.rows||[]].forEach((tr,i)=>{const it=LISTS[L][i]||{};const hit=(!q||String(it.n||'').toLowerCase().includes(q)||String(it.desc||'').toLowerCase().includes(q))&&(!m||MISS[L].some(k=>it[k]==null||it[k]===''));tr.hidden=!hit;if(hit)n++});
+  total+=LISTS[L].length;shown+=n;sub.hidden=on&&!n;if(sub._show)sub._show(on&&n>0)}
+ $('#lcount').textContent=on?`Showing ${shown} of ${total}`:''}
+$('#lfind').addEventListener('input',applyListFilter);$('#lmiss').addEventListener('change',applyListFilter);
 
 // ---------- start
 async function start(){
@@ -602,7 +622,7 @@ async function start(){
  if(draft&&draft.R)loadRecipe(draft.id,draft.R);else loadRecipe(null,STARTERS.cryo);route();
  if(CL){db=await CL.use('db');dl=await CL.use('downloads')}else{let shared={};try{const r=await fetch('saved-recipes.json');if(r.ok)shared=await r.json()}catch(e){}
   db=localDb(shared);dl=fileDl;$('#bRefresh').parentElement.hidden=true;
-  $('#lmsg').textContent='On the website, list changes apply in this browser until you reload. Lists update from Breww every Monday.';say('Shared recipes are loaded. Recipes you save on this website stay in this browser.',8000)}
+  $('#lmsg').textContent='On the website, list changes apply in this browser until you reload. Lists update from Breww every Monday.';say('Recipes saved on this website stay in this browser. To share one with everyone, save it in the Claude version: it reaches the website each Monday.',10000)}
  renderSaved();
  if(!db){say('Not signed in: recipes save in this browser only.',8000);return}
  const to=setTimeout(()=>say('Saved recipes are taking a while to load.'),10000);
