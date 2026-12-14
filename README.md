@@ -7,6 +7,7 @@ Triple Point Brewing's brewery recipe calculator: set gravity, colour, bitternes
 - `index.html` – the calculator (one self-contained page).
 - `lists.json` – ingredient lists and prices. Refreshed from Breww every Monday by a Claude scheduled task, which keeps every value entered by hand (extract, colour, gluten, descriptors, alpha, oil, salt guide rates).
 - `recipes.json` – starter recipes.
+- `saved-recipes.json` – the shared recipes from the Claude version (as brewed in Breww, plus saved recipes), shown in the website's recipe list.
 - `template.json` – the Breww process template used for the YAML export.
 
 ## Website

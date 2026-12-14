@@ -205,11 +205,11 @@ const TARGETS=[['wort','Target wort collected in FV (L)','',1],['boil_loss','Liq
  ['colour','Target colour (EBC)','',0],['ibu','Target IBU (total perceived)','',0],['ratio','Mash liquor : grist ratio (L/kg)','',0],
  ['oil','Hop oil target, whole beer (mg/L per ABV%)','',0]];
 const CL=typeof claude!=='undefined'&&claude&&typeof claude.use==='function'?claude:null;
-function localDb(){const K='rc-recipes';const all=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}};let subs=[];
- const put=o=>{localStorage.setItem(K,JSON.stringify(o));const snap={docs:Object.entries(o).map(([id,d])=>({id,data:()=>d}))};subs.forEach(f=>f(snap))};
+function localDb(base={}){const K='rc-recipes';const mine=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}};const all=()=>({...base,...mine()});let subs=[];
+ const put=o=>{localStorage.setItem(K,JSON.stringify(o));const snap={docs:Object.entries({...base,...o}).map(([id,d])=>({id,data:()=>d}))};subs.forEach(f=>f(snap))};
  return{doc:path=>{const [c,id]=path.split('/');return{
-   set:async d=>{if(c!=='recipes')throw new Error('Lists are edited in the Claude version of the calculator');const o=all();o[id]=d;put(o)},
-   delete:async()=>{const o=all();delete o[id];put(o)},onSnapshot:(f)=>{f({exists:false,data:()=>null})}}},
+   set:async d=>{if(c!=='recipes')throw new Error('Lists are edited in the Claude version of the calculator');const o=mine();o[id]=d;put(o)},
+   delete:async()=>{const o=mine();if(!(id in o))throw new Error('this recipe comes from the shared list and can only be deleted in the Claude version');delete o[id];put(o)},onSnapshot:(f)=>{f({exists:false,data:()=>null})}}},
   collection:()=>({onSnapshot:f=>{subs.push(f);f({docs:Object.entries(all()).map(([id,d])=>({id,data:()=>d}))})}})}}
 const fileDl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}};
 let LISTS=null,TPL=null,STARTERS=null,R=null,curId=null,saved={},db=null,dl=null,lastC=null,listVer={},dbLists={};
@@ -544,7 +544,7 @@ $('#ovc').onclick=async()=>{try{await navigator.clipboard.writeText($('#ovtxt').
 $('#ovd').onclick=async()=>{try{await dl.save({filename:ovFile.file,data:new Blob([ovFile.text],{type:ovFile.mime})});$('#ovm').textContent='Saved '+ovFile.file}catch(e){$('#ovm').textContent='Download didn’t go through. Use Copy instead.'}};
 
 // ---------- manual refresh: fires the weekly scheduled task now
-const TRIG='trig_017NkaKsgU4fdVZxtziucEQv',CCR='Claude Code Remote';
+const TRIG='trig_01NmaqrCyi1hQSWmYhhc1Zyu',CCR='Claude Code Remote';
 $('#bRefresh').onclick=async e=>{const b=e.target,m=$('#rmsg');
  const mcp=CL?await CL.use('mcp'):null;if(!mcp){m.textContent='Refreshing works when this page is open in Claude and you’re signed in.';return}
  b.disabled=true;m.textContent='Starting the refresh…';
@@ -565,8 +565,9 @@ async function start(){
  catch(e){$('#msg').textContent='Couldn’t load the ingredient lists. Reload the page.';return}
  indexLists();let draft=null;try{draft=JSON.parse(localStorage.getItem('rc-draft')||'null')}catch(e){}
  if(draft&&draft.R)loadRecipe(draft.id,draft.R);else loadRecipe(null,STARTERS.cryo);route();
- if(CL){db=await CL.use('db');dl=await CL.use('downloads')}else{db=localDb();dl=fileDl;$('#bRefresh').parentElement.hidden=true;
-  $('#lmsg').textContent='On the website, list changes apply in this browser until you reload. Lists update from Breww every Monday.';say('Recipes you save on this website stay in this browser.',8000)}
+ if(CL){db=await CL.use('db');dl=await CL.use('downloads')}else{let shared={};try{const r=await fetch('saved-recipes.json');if(r.ok)shared=await r.json()}catch(e){}
+  db=localDb(shared);dl=fileDl;$('#bRefresh').parentElement.hidden=true;
+  $('#lmsg').textContent='On the website, list changes apply in this browser until you reload. Lists update from Breww every Monday.';say('Shared recipes are loaded. Recipes you save on this website stay in this browser.',8000)}
  renderSaved();
  if(!db){say('Not signed in: recipes save in this browser only.',8000);return}
  const to=setTimeout(()=>say('Saved recipes are taking a while to load.'),10000);
