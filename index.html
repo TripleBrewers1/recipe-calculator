@@ -9,9 +9,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#fff,#101813);--ink:light-dark(#1a211c,#e7ede8);--mute:light-dark(#5d6a61,#97a69c);--rule:light-dark(#dfe5e0,#2a3a30);
---hop:#1e3a2b;--hop2:light-dark(#e9f0eb,#18261d);--gold:#e3a72f;--in:light-dark(#fff4cc,#2e2b18);--inb:light-dark(#e6d48d,#5b5428);
---bad:light-dark(#b3261e,#ff8a80);--ok:light-dark(#2f7d3c,#7fd08b);--warn:light-dark(#fbe3c8,#4a2f12);--off:light-dark(#eef0ee,#1a221d)}
+--bg:light-dark(#fff,#111);--ink:light-dark(#111,#eee);--mute:light-dark(#666,#9a9a9a);--rule:light-dark(#ddd,#333);
+--hop:#000;--hop2:light-dark(#f0f0f0,#1c1c1c);--gold:#fff;--in:light-dark(#fff,#000);--inb:light-dark(#111,#bbb);
+--bad:light-dark(#b3261e,#ff8a80);--ok:light-dark(#111,#eee);--warn:light-dark(#e4e4e4,#3a3a3a);--off:light-dark(#f4f4f4,#1a1a1a);
+--pri:light-dark(#000,#fff);--prit:light-dark(#fff,#000)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
@@ -21,7 +22,7 @@ h2{font-size:30px;margin:0 0 4px}h3{font-size:21px;margin:18px 0 6px;font-weight
 .w{max-width:1240px;margin:0 auto;padding:0 20px}
 header{background:var(--hop);color:#f3f6f1;padding:14px 0 18px}
 .top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
-.top h1{font-size:20px;font-weight:600;color:#c9d8cc}
+.top h1{font-size:20px;font-weight:600;color:#ccc}
 nav{display:flex;gap:4px}nav a{color:#f3f6f1;text-decoration:none;padding:8px 14px;border-radius:6px;font-weight:600}
 nav a[aria-current=page]{background:rgba(255,255,255,.14)}
 #rname{font:700 clamp(34px,6vw,52px)/1.05 "Barlow Condensed",sans-serif;color:#fff;background:transparent;border:0;border-bottom:2px solid rgba(255,255,255,.25);padding:6px 0;margin:10px 0 4px;width:100%;max-width:760px}
@@ -30,14 +31,15 @@ nav a[aria-current=page]{background:rgba(255,255,255,.14)}
 .bar select{max-width:260px}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:2px;background:rgba(255,255,255,.12);border-radius:8px;overflow:hidden}
 .fig{background:var(--hop);padding:10px 14px}
-.fig span{display:block;font-size:13px;color:#b9cbbd}.fig b{display:block;font-size:clamp(28px,4vw,40px);color:#fff}
-.fig small{font-size:13px;color:#b9cbbd}.fig.bad small{color:#ffb4a9}.fig.ok small{color:#ffd47a}
+.fig span{display:block;font-size:13px;color:#bbb}.fig b{display:block;font-size:clamp(28px,4vw,40px);color:#fff}
+.fig small{font-size:13px;color:#bbb}.fig.bad small{color:#ffb4a9}.fig.ok small{color:#fff}
 button,.btn{font:600 15px Barlow,sans-serif;border-radius:6px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:0 14px;min-height:44px;cursor:pointer}
 header button{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.25)}
-header button.pri{background:var(--gold);color:#1a211c;border-color:var(--gold)}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
-header select{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.25)}header select option{color:#1a211c;background:#fff}
-.msg{font-size:14px;color:#ffd47a;min-height:20px}
+header button.pri{background:#fff;color:#000;border-color:#fff}
+button.pri{background:var(--pri);color:var(--prit);border-color:var(--pri)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #888;outline-offset:1px}
+header select{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.25)}header select option{color:#111;background:#fff}
+.msg{font-size:14px;color:#fff;min-height:20px}
 section{padding:26px 0;border-bottom:1px solid var(--rule)}
 section>.w>p.note,.note{color:var(--mute);font-size:14px;margin:2px 0 12px;max-width:80ch}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px 40px}
@@ -66,6 +68,11 @@ td.off{background:var(--off)}
 #ov textarea{flex:1;min-height:300px;font:13px/1.4 ui-monospace,Menlo,monospace;width:100%;background:var(--hop2);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:10px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 [hidden]{display:none!important}
+.tog{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;font:inherit}
+.tog::before{content:"";width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s;flex:none}
+.tog[aria-expanded=true]::before{transform:rotate(45deg)}
+.tog:focus-visible{outline:3px solid #888;outline-offset:2px}
+section.shut{padding:10px 0}section.shut>.w>:not(h2){display:none!important}
 @media(max-width:600px){.w{padding:0 14px}.share{grid-template-columns:repeat(2,minmax(0,1fr))}h2{font-size:26px}}
 </style>
 </head>
@@ -90,7 +97,7 @@ td.off{background:var(--off)}
 <section><div class="w two">
  <div>
   <h2>Brew targets</h2>
-  <p class="note">Yellow cells are yours to fill in. Everything else is calculated.</p>
+  <p class="note">Boxed cells are yours to fill in. Everything else is calculated.</p>
   <div class="kv" id="targets"></div>
   <div class="share" id="share"></div>
   <p class="note" id="shareNote">Whirlpool and dry hop shares set their hop weights. The bittering share is checked in the bittering section, because those hops are sized by IBU.</p>
@@ -165,7 +172,7 @@ td.off{background:var(--off)}
  <h2>Lists</h2>
  <p class="note" id="lstamp"></p>
  <div class="row"><button id="bRefresh">Refresh from Breww now</button><span class="note" id="rmsg" role="status">Runs the Monday refresh straight away. New stock items, prices and units come in; your own entries stay.</span></div>
- <div class="row"><button id="bSaveLists" class="pri" style="background:var(--gold);border-color:var(--gold);color:#1a211c">Save lists</button><span class="note" id="lmsg" role="status"></span></div>
+ <div class="row"><button id="bSaveLists" class="pri">Save lists</button><span class="note" id="lmsg" role="status"></span></div>
  <h3><span>Malts and grains</span><button data-add="malts">Add malt</button></h3>
  <div class="scroll"><table id="L-malts"></table></div>
  <h3><span>Hops</span><button data-add="hops">Add hop</button></h3>
@@ -185,7 +192,7 @@ td.off{background:var(--off)}
  <div class="row" style="justify-content:space-between"><h2 id="ovt" style="font-size:24px">Export</h2><button id="ovx">Close</button></div>
  <p class="note" id="ovn"></p>
  <textarea id="ovtxt" readonly spellcheck="false"></textarea>
- <div class="row"><button id="ovc" class="pri" style="background:var(--gold);border-color:var(--gold);color:#1a211c">Copy</button><button id="ovd" hidden>Download file</button><span class="note" id="ovm" role="status"></span></div>
+ <div class="row"><button id="ovc" class="pri">Copy</button><button id="ovd" hidden>Download file</button><span class="note" id="ovm" role="status"></span></div>
 </div></div>
 
 <script>
@@ -439,7 +446,7 @@ const LCOLS={malts:[['n','Malt (Breww name)','t'],['ext','Extract (L°/kg)'],['c
  hops:[['n','Hop (Breww name)','t'],['desc','Descriptors','t'],['alpha','Alpha %'],['oil','Oil %'],['price','£/kg'],['date','Last delivery','r'],['note','Source / notes','r']],
  salts:[['n','Salt (Breww name)','t'],['unit','Unit','t'],['price','£ per kg/L'],['pa','Pale ale g/hL'],['ne','NEIPA g/hL'],['ip','IPA g/hL'],['date','Last delivery','r'],['note','Source / notes','r']]};
 function renderLists(){if(!LISTS)return;
- $('#lstamp').textContent=`${LISTS.source||'Lists'}. Last refreshed ${LISTS.updated||'–'}. Orange cells are missing data. Names must match Breww stock items exactly.`;
+ $('#lstamp').textContent=`${LISTS.source||'Lists'}. Last refreshed ${LISTS.updated||'–'}. Grey cells are missing data. Names must match Breww stock items exactly.`;
  for(const L in LCOLS){$('#L-'+L).innerHTML='<thead><tr>'+LCOLS[L].map(([,h])=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+
   LISTS[L].map((it,i)=>'<tr>'+LCOLS[L].map(([k,,ty])=>ty==='r'?`<td class="faint" style="font-size:13px">${esc(it[k]??'')}</td>`:
    `<td${it[k]==null||it[k]===''?' style="background:var(--warn)"':''}><input data-l="${L}.${i}.${k}"${ty==='t'?'':' type="number" step="any" inputmode="decimal"'} value="${esc(it[k]??'')}" aria-label="${esc(k)}"></td>`).join('')+'</tr>').join('')+'</tbody>'}
@@ -558,6 +565,13 @@ $('#bRefresh').onclick=async e=>{const b=e.target,m=$('#rmsg');
    :c==='server_unavailable'||c==='upstream_error'?'No answer from Claude Code. The refresh may still have started; check back in 10 minutes before pressing again.'
    :'Couldn’t start the refresh ('+(c||'error')+').'}
  finally{setTimeout(()=>b.disabled=false,30000)}};
+
+// ---------- collapsible sections (all after Brew targets); open/closed is remembered in this browser
+(()=>{let st={};try{st=JSON.parse(localStorage.getItem('rc-open')||'{}')}catch(e){}
+ $$('#v-recipe section').slice(1).forEach(sec=>{const h=sec.querySelector(':scope>.w>h2');if(!h)return;const key=h.textContent.trim();
+  const b=document.createElement('button');b.type='button';b.className='tog';b.textContent=key;h.textContent='';h.appendChild(b);
+  const set=open=>{sec.classList.toggle('shut',!open);b.setAttribute('aria-expanded',open)};set(!!st[key]);
+  b.onclick=()=>{const open=sec.classList.contains('shut');set(open);st[key]=open;try{localStorage.setItem('rc-open',JSON.stringify(st))}catch(e){}}});})();
 
 // ---------- start
 async function start(){
