@@ -1,0 +1,618 @@
+{
+ "cryo": {
+  "name": "Cryo",
+  "beer": "Cryo",
+  "wastage": 485,
+  "t": {
+   "wort": 2800,
+   "boil_loss": 0.1,
+   "mash_loss": 0.12,
+   "abv": 4.2,
+   "ff": 0.129,
+   "nf": 0.19,
+   "eff": 0.8,
+   "colour": 7.5,
+   "ibu": 18,
+   "ratio": 3.1,
+   "oil": 48.1107335514669,
+   "sh_bit": 0.0703136731720261,
+   "sh_wp": 0.641589613381282,
+   "sh_dh": 0.288096713446692
+  },
+  "tunMax": 2500,
+  "scale": [
+   2500,
+   3000,
+   3500
+  ],
+  "grist": [
+   {
+    "m": "Low Colour MOPA malt",
+    "p": 0.7
+   },
+   {
+    "m": "Dextrin Malt",
+    "p": 0.06
+   },
+   {
+    "m": "Caramalt",
+    "p": 0.055
+   },
+   {
+    "m": "Wheat - Malted",
+    "p": 0.03
+   },
+   {
+    "m": "Wheat - Torrified",
+    "p": 0.03
+   },
+   {
+    "m": "Oats - Standard Malted",
+    "p": 0.06
+   },
+   {
+    "m": "Rye - Malted",
+    "p": 0.06
+   },
+   {
+    "m": null,
+    "p": null
+   },
+   {
+    "m": null,
+    "p": null
+   },
+   {
+    "m": null,
+    "p": null
+   }
+  ],
+  "salts": [
+   {
+    "s": "Calcium Sulphate",
+    "r": 17.1
+   },
+   {
+    "s": "Calcium Chloride Flake",
+    "r": 25.7
+   },
+   {
+    "s": "Calcium Carbonate",
+    "r": 4.3
+   },
+   {
+    "s": null,
+    "r": null
+   },
+   {
+    "s": null,
+    "r": null
+   }
+  ],
+  "mash": {
+   "hlt": [
+    79,
+    null,
+    null
+   ],
+   "grain_t": [
+    15,
+    null,
+    null
+   ],
+   "base": [
+    150,
+    null,
+    null
+   ],
+   "mashin": [
+    30,
+    null,
+    null
+   ],
+   "strike": [
+    71.5,
+    71,
+    72
+   ],
+   "mash_t": [
+    67.5,
+    67,
+    68
+   ],
+   "ph": [
+    5.4,
+    5.3,
+    5.5
+   ],
+   "stand": [
+    60,
+    null,
+    null
+   ],
+   "ramp": [
+    15,
+    null,
+    null
+   ],
+   "mashout": [
+    79,
+    78,
+    80
+   ],
+   "rest": [
+    10,
+    null,
+    null
+   ],
+   "vorlauf": [
+    10,
+    null,
+    null
+   ]
+  },
+  "kettle": [
+   {
+    "h": "Cascade-T90",
+    "a": "60 min",
+    "ibu": 5,
+    "g": null
+   },
+   {
+    "h": "Galaxy-T90",
+    "a": "10 min",
+    "ibu": 1.8,
+    "g": null
+   },
+   {
+    "h": "Citra-T90",
+    "a": "10 min",
+    "ibu": 1.8,
+    "g": null
+   },
+   {
+    "h": "Cascade-Cryo",
+    "a": "10 min",
+    "ibu": 1.8,
+    "g": null
+   },
+   {
+    "h": "Krush HBC586 - Cryo",
+    "a": "10 min",
+    "ibu": 1.8,
+    "g": null
+   },
+   {
+    "h": "Centennial-T90",
+    "a": "10 min",
+    "ibu": 1.8,
+    "g": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "ibu": null,
+    "g": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "ibu": null,
+    "g": null
+   }
+  ],
+  "tetra": 4,
+  "whirl": [
+   {
+    "h": "Galaxy-T90",
+    "a": "Whirlpool 75\u00b0C",
+    "p": 0.115702479338843
+   },
+   {
+    "h": "Citra-T90",
+    "a": "Whirlpool 75\u00b0C",
+    "p": 0.0495867768595041
+   },
+   {
+    "h": "Cascade-Cryo",
+    "a": "Whirlpool 75\u00b0C",
+    "p": 0.0633608815426997
+   },
+   {
+    "h": "Krush HBC586 - Cryo",
+    "a": "Whirlpool 75\u00b0C",
+    "p": 0.165289256198347
+   },
+   {
+    "h": "Centennial-T90",
+    "a": "Whirlpool 75\u00b0C",
+    "p": 0.0550964187327824
+   },
+   {
+    "h": "Centennial - Dynaboost",
+    "a": "Whirlpool 75\u00b0C",
+    "p": 0.275482093663912
+   },
+   {
+    "h": "Citra - Dynaboost",
+    "a": "Whirlpool 75\u00b0C",
+    "p": 0.275482093663912
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   }
+  ],
+  "dry": [
+   {
+    "h": "Galaxy-T90",
+    "a": "Dry hop",
+    "p": 0.257668711656442
+   },
+   {
+    "h": "Citra-T90",
+    "a": "Dry hop",
+    "p": 0.110429447852761
+   },
+   {
+    "h": "Cascade-Cryo",
+    "a": "Dry hop",
+    "p": 0.141104294478528
+   },
+   {
+    "h": "Krush HBC586 - Cryo",
+    "a": "Dry hop",
+    "p": 0.368098159509202
+   },
+   {
+    "h": "Centennial-T90",
+    "a": "Dry hop",
+    "p": 0.122699386503068
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   }
+  ]
+ },
+ "zatec-4": {
+  "name": "\u017datec_4",
+  "beer": "Test Zatec",
+  "wastage": 450,
+  "t": {
+   "wort": 2800,
+   "boil_loss": 0.1,
+   "mash_loss": 0.1,
+   "abv": 4.8,
+   "ff": 0.13,
+   "nf": 0.21,
+   "eff": 0.8,
+   "colour": 14,
+   "ibu": 28,
+   "ratio": 3.1,
+   "oil": 5,
+   "sh_bit": 0.0703136731720261,
+   "sh_wp": 0.93,
+   "sh_dh": 0
+  },
+  "tunMax": 2500,
+  "scale": [
+   2500,
+   3000,
+   3500
+  ],
+  "grist": [
+   {
+    "m": "Wymn. Bohemian pilsner malt",
+    "p": 0.8
+   },
+   {
+    "m": "Munich Malt",
+    "p": 0.095
+   },
+   {
+    "m": "Caramalt",
+    "p": 0.03
+   },
+   {
+    "m": "Wheat - Malted",
+    "p": 0
+   },
+   {
+    "m": "Wheat - Torrified",
+    "p": 0.05
+   },
+   {
+    "m": "Oats - Standard Malted",
+    "p": 0
+   },
+   {
+    "m": "Wymn. Melanoidin Malt",
+    "p": 0.025
+   },
+   {
+    "m": null,
+    "p": null
+   },
+   {
+    "m": null,
+    "p": null
+   },
+   {
+    "m": null,
+    "p": null
+   }
+  ],
+  "salts": [
+   {
+    "s": "Calcium Sulphate",
+    "r": 0
+   },
+   {
+    "s": "Calcium Chloride Flake",
+    "r": 15
+   },
+   {
+    "s": "Calcium Carbonate",
+    "r": 0
+   },
+   {
+    "s": null,
+    "r": null
+   },
+   {
+    "s": null,
+    "r": null
+   }
+  ],
+  "mash": {
+   "hlt": [
+    79,
+    null,
+    null
+   ],
+   "grain_t": [
+    15,
+    null,
+    null
+   ],
+   "base": [
+    150,
+    null,
+    null
+   ],
+   "mashin": [
+    30,
+    null,
+    null
+   ],
+   "strike": [
+    70,
+    69,
+    71
+   ],
+   "mash_t": [
+    66,
+    65,
+    67
+   ],
+   "ph": [
+    5.4,
+    5.3,
+    5.5
+   ],
+   "stand": [
+    60,
+    null,
+    null
+   ],
+   "ramp": [
+    15,
+    null,
+    null
+   ],
+   "mashout": [
+    79,
+    78,
+    80
+   ],
+   "rest": [
+    10,
+    null,
+    null
+   ],
+   "vorlauf": [
+    10,
+    null,
+    null
+   ]
+  },
+  "kettle": [
+   {
+    "h": "Kazbek",
+    "a": "First wort",
+    "ibu": 4,
+    "g": null
+   },
+   {
+    "h": "Zatec (Saaz) - T90",
+    "a": "First wort",
+    "ibu": 4,
+    "g": null
+   },
+   {
+    "h": "Kazbek",
+    "a": "30 min",
+    "ibu": 4,
+    "g": null
+   },
+   {
+    "h": "Zatec (Saaz) - T90",
+    "a": "30 min",
+    "ibu": 4,
+    "g": null
+   },
+   {
+    "h": "Kazbek",
+    "a": "10 min",
+    "ibu": 4,
+    "g": null
+   },
+   {
+    "h": "Zatec (Saaz) - T90",
+    "a": "10 min",
+    "ibu": 4,
+    "g": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "ibu": null,
+    "g": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "ibu": null,
+    "g": null
+   }
+  ],
+  "tetra": 4,
+  "whirl": [
+   {
+    "h": "Kazbek",
+    "a": "Whirlpool 75\u00b0C",
+    "p": 0.5
+   },
+   {
+    "h": "Zatec (Saaz) - T90",
+    "a": "Whirlpool 75\u00b0C",
+    "p": 0.5
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   }
+  ],
+  "dry": [
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   },
+   {
+    "h": null,
+    "a": null,
+    "p": null
+   }
+  ]
+ }
+}

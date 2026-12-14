@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipe calculator</title>
+<meta name="claude:search" content="A brewery recipe calculator: set gravity, colour, bitterness and hop oil targets, build the grist, salts, mash and hop schedule, and see weights, checks and ingredient costs update live. Recipes are saved and shared, ingredient lists and prices sit alongside, and a recipe exports as a Breww YAML or BeerXML file. Hop-green header with a brew-sheet strip of key figures above plain tables with yellow input cells.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#101813);--ink:light-dark(#1a211c,#e7ede8);--mute:light-dark(#5d6a61,#97a69c);--rule:light-dark(#dfe5e0,#2a3a30);
+--hop:#1e3a2b;--hop2:light-dark(#e9f0eb,#18261d);--gold:#e3a72f;--in:light-dark(#fff4cc,#2e2b18);--inb:light-dark(#e6d48d,#5b5428);
+--bad:light-dark(#b3261e,#ff8a80);--ok:light-dark(#2f7d3c,#7fd08b);--warn:light-dark(#fbe3c8,#4a2f12);--off:light-dark(#eef0ee,#1a221d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+h1,h2,h3,.fig b{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:30px;margin:0 0 4px}h3{font-size:21px;margin:18px 0 6px;font-weight:600}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--hop);color:#f3f6f1;padding:14px 0 18px}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.top h1{font-size:20px;font-weight:600;color:#c9d8cc}
+nav{display:flex;gap:4px}nav a{color:#f3f6f1;text-decoration:none;padding:8px 14px;border-radius:6px;font-weight:600}
+nav a[aria-current=page]{background:rgba(255,255,255,.14)}
+#rname{font:700 clamp(34px,6vw,52px)/1.05 "Barlow Condensed",sans-serif;color:#fff;background:transparent;border:0;border-bottom:2px solid rgba(255,255,255,.25);padding:6px 0;margin:10px 0 4px;width:100%;max-width:760px}
+#rname:focus{outline:none;border-color:var(--gold)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 14px}
+.bar select{max-width:260px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:2px;background:rgba(255,255,255,.12);border-radius:8px;overflow:hidden}
+.fig{background:var(--hop);padding:10px 14px}
+.fig span{display:block;font-size:13px;color:#b9cbbd}.fig b{display:block;font-size:clamp(28px,4vw,40px);color:#fff}
+.fig small{font-size:13px;color:#b9cbbd}.fig.bad small{color:#ffb4a9}.fig.ok small{color:#ffd47a}
+button,.btn{font:600 15px Barlow,sans-serif;border-radius:6px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:0 14px;min-height:44px;cursor:pointer}
+header button{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.25)}
+header button.pri{background:var(--gold);color:#1a211c;border-color:var(--gold)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+header select{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.25)}header select option{color:#1a211c;background:#fff}
+.msg{font-size:14px;color:#ffd47a;min-height:20px}
+section{padding:26px 0;border-bottom:1px solid var(--rule)}
+section>.w>p.note,.note{color:var(--mute);font-size:14px;margin:2px 0 12px;max-width:80ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px 40px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-weight:600;text-align:left;font-size:13px;color:var(--mute);padding:6px 6px;border-bottom:2px solid var(--rule);vertical-align:bottom}
+td{padding:3px 6px;border-bottom:1px solid var(--rule);vertical-align:middle}
+td.n,th.n{text-align:right}td.lab{font-weight:500}
+tr.tot td{font-weight:700;background:var(--hop2);border-bottom:0}
+input,select{font:16px Barlow,sans-serif;color:var(--ink);background:var(--in);border:1px solid var(--inb);border-radius:4px;padding:6px 8px;min-height:38px;width:100%}
+input[type=number]{text-align:right;min-width:84px}
+select{min-width:180px}
+td.off{background:var(--off)}
+.chk{font-size:13px;white-space:nowrap}.chk.bad,.bad{color:var(--bad);font-weight:600}.ok{color:var(--ok);font-weight:600}
+.faint{color:var(--mute)}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:4px 12px;align-items:center}
+.kv .note{grid-column:1/-1;margin:-2px 0 4px}
+.sum td:first-child{width:60%}
+.share{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.share label{font-size:13px;color:var(--mute)}
+.share output{display:block;font-weight:700;padding:8px 0}
+.fill{height:10px;border-radius:5px;background:var(--hop2);overflow:hidden;margin:6px 0 2px}.fill i{display:block;height:100%;background:var(--ok)}
+.fill.bad i{background:var(--bad)}
+.lists h3{display:flex;justify-content:space-between;gap:12px;align-items:end;flex-wrap:wrap}
+#ov{position:fixed;inset:0;background:rgba(10,20,14,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#ov.on{display:flex}#ov>div{background:var(--bg);border-radius:10px;padding:18px;width:min(900px,100%);max-height:90vh;display:flex;flex-direction:column;gap:10px}
+#ov textarea{flex:1;min-height:300px;font:13px/1.4 ui-monospace,Menlo,monospace;width:100%;background:var(--hop2);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+[hidden]{display:none!important}
+@media(max-width:600px){.w{padding:0 14px}.share{grid-template-columns:repeat(2,minmax(0,1fr))}h2{font-size:26px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="w">
+  <div class="top"><h1>Recipe calculator</h1>
+   <nav><a href="#recipe" id="nav-recipe">Recipe</a><a href="#lists" id="nav-lists">Lists</a></nav></div>
+  <input id="rname" aria-label="Recipe name" data-k="name" autocomplete="off">
+  <p class="note" id="rnote" hidden></p>
+  <div class="bar">
+   <select id="saved" aria-label="Saved recipes"><option value="">Loading recipes…</option></select>
+   <button id="bSave" class="pri">Save</button><button id="bCopy">Save as new</button><button id="bNew">New</button><button id="bDel">Delete</button>
+   <button id="bYaml">Export Breww YAML</button><button id="bXml">Export BeerXML</button>
+  </div>
+  <div class="msg" id="msg" role="status"></div>
+  <div class="figs" id="figs"></div>
+ </div>
+</header>
+
+<main id="v-recipe">
+<section><div class="w two">
+ <div>
+  <h2>Brew targets</h2>
+  <p class="note">Yellow cells are yours to fill in. Everything else is calculated.</p>
+  <div class="kv" id="targets"></div>
+  <div class="share" id="share"></div>
+  <p class="note" id="shareNote">Whirlpool and dry hop shares set their hop weights. The bittering share is checked in the bittering section, because those hops are sized by IBU.</p>
+ </div>
+ <div>
+  <h2>Mash tun check</h2>
+  <p class="note">Initial mash only. Space needed is grain × the liquor : grist ratio.</p>
+  <div class="kv" id="tun"></div>
+  <div class="fill" id="tunbar"><i></i></div><p class="note" id="tunmsg"></p>
+  <table id="scale"><thead><tr><th>Brew size (L in FV)</th><th class="n">Grain (kg)</th><th class="n">Mash tun fill (L)</th><th class="n">% full</th><th>Status</th></tr></thead><tbody></tbody></table>
+  <p class="note">The top row follows this brew. Change the other sizes to test a scale-up in Breww.</p>
+  <h3>Breww export</h3>
+  <div class="kv" id="exp"></div>
+ </div>
+</div></section>
+
+<section><div class="w">
+ <h2>Volumes and gravities</h2>
+ <div class="scroll"><table class="sum" id="vol"><tbody></tbody></table></div>
+</div></section>
+
+<section><div class="w">
+ <h2>Grist</h2>
+ <p class="note">Up to 10 malts. Extract, colour, gluten multiplier and price come from Lists.</p>
+ <div class="scroll"><table id="grist"><thead><tr><th>Malt</th><th class="n">% of grist</th><th class="n">Extract (L°/kg)</th><th class="n">Colour (EBC)</th><th class="n">Kg</th><th class="n">Sacks (25 kg)</th><th class="n">Colour units</th><th class="n">Gluten mult.</th><th class="n">£/kg</th><th class="n">Cost (£)</th><th>Check</th></tr></thead><tbody></tbody></table></div>
+ <div class="kv" style="max-width:520px;margin-top:12px" id="gsum"></div>
+
+ <h3>Salts, added with the grist</h3>
+ <p class="note">g/hL, or ml/hL for liquids. Amount = rate × brewlength in hL. Guide rates are from your original calculator.</p>
+ <div class="scroll"><table id="salts"><thead><tr><th>Salt</th><th class="n">Rate per hL</th><th class="n">Amount (g/ml)</th><th class="n">£ per kg/L</th><th class="n">Cost (£)</th><th class="n faint">Pale ale</th><th class="n faint">NEIPA</th><th class="n faint">IPA</th><th>Check</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section><div class="w">
+ <h2>Mash</h2>
+ <p class="note">Laid out like the Mash and Mash Conversion &amp; Lautering stages in Breww. A target outside its own min–max turns red.</p>
+ <div class="two">
+  <div class="scroll"><table id="mash"><thead><tr><th>Step</th><th class="n">Target</th><th class="n">Min</th><th class="n">Max</th><th>Unit</th></tr></thead><tbody></tbody></table></div>
+  <div><table class="sum" id="mashc"><tbody></tbody></table></div>
+ </div>
+</div></section>
+
+<section><div class="w">
+ <h2>Hops</h2>
+ <p class="note">Bittering hops are sized by IBU (or g/hL). Whirlpool and dry hops are sized by each hop's share of that stage's oil target, using the hop's oil % from Lists.</p>
+
+ <h3>Bittering and kettle hops</h3>
+ <div class="two"><table class="sum" id="bitter"><tbody></tbody></table><div></div></div>
+ <div class="scroll"><table id="kettle"><thead><tr><th>Hop</th><th>Addition</th><th class="n">IBU</th><th class="n">g/hL</th><th class="n">Alpha %</th><th class="n">Oil %</th><th class="n">Util.</th><th class="n">g/hL used</th><th class="n">Kg</th><th class="n">IBU</th><th class="n">Oil (g)</th><th class="n">£/kg</th><th class="n">Cost (£)</th><th>Check</th></tr></thead><tbody></tbody></table></div>
+
+ <h3>Whirlpool hops</h3>
+ <div class="two"><table class="sum" id="ocw"><tbody></tbody></table><div></div></div>
+ <div class="scroll"><table id="whirl"><thead><tr><th>Hop</th><th>Addition</th><th class="n">% of stage oil</th><th class="n">Oil target</th><th class="n">Alpha %</th><th class="n">Oil %</th><th class="n">Util.</th><th class="n">g/hL used</th><th class="n">Kg</th><th class="n">IBU</th><th class="n">Oil (g)</th><th class="n">£/kg</th><th class="n">Cost (£)</th><th>Check</th></tr></thead><tbody></tbody></table></div>
+
+ <h3>Dry hops</h3>
+ <p class="note">Pick POST FUGE DH as the addition for the second dry hop after the centrifuge. It shares the dry hop oil target and shows on its own line in the totals.</p>
+ <div class="two"><table class="sum" id="ocd"><tbody></tbody></table><div></div></div>
+ <div class="scroll"><table id="dry"><thead><tr><th>Hop</th><th>Addition</th><th class="n">% of stage oil</th><th class="n">Oil target</th><th class="n">Alpha %</th><th class="n">Oil %</th><th class="n">Util.</th><th class="n">g/hL used</th><th class="n">Kg</th><th class="n">IBU</th><th class="n">Oil (g)</th><th class="n">£/kg</th><th class="n">Cost (£)</th><th>Check</th></tr></thead><tbody></tbody></table></div>
+
+ <h3>Hop totals</h3>
+ <div class="scroll"><table id="htot"><thead><tr><th>Group</th><th class="n">Kg</th><th class="n">g/hL</th><th class="n">IBU</th><th class="n">Oil (g)</th><th class="n">Oil (mg/L)</th><th class="n">mg/L per ABV%</th><th class="n">Cost (£)</th><th class="n">£ per hL</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section><div class="w">
+ <h2>Ingredient cost</h2>
+ <div style="max-width:520px"><table class="sum" id="cost"><tbody></tbody></table></div>
+ <p class="note">Finings, yeast and process additions aren't included yet. Prices are average landed prices from Breww goods-in over the last 12 months, otherwise Breww's expected price.</p>
+</div></section>
+</main>
+
+<main id="v-lists" class="lists" hidden>
+<section><div class="w">
+ <h2>Lists</h2>
+ <p class="note" id="lstamp"></p>
+ <div class="row"><button id="bRefresh">Refresh from Breww now</button><span class="note" id="rmsg" role="status">Runs the Monday refresh straight away. New stock items, prices and units come in; your own entries stay.</span></div>
+ <div class="row"><button id="bSaveLists" class="pri" style="background:var(--gold);border-color:var(--gold);color:#1a211c">Save lists</button><span class="note" id="lmsg" role="status"></span></div>
+ <h3><span>Malts and grains</span><button data-add="malts">Add malt</button></h3>
+ <div class="scroll"><table id="L-malts"></table></div>
+ <h3><span>Hops</span><button data-add="hops">Add hop</button></h3>
+ <div class="scroll"><table id="L-hops"></table></div>
+ <h3><span>Salts and water agents</span><button data-add="salts">Add salt</button></h3>
+ <div class="scroll"><table id="L-salts"></table></div>
+ <h3><span>Hop addition types</span></h3>
+ <p class="note">Kettle additions named like "30 min" export to Breww as that many minutes before the end of the boil. Keep POST FUGE DH in the dry hop list.</p>
+ <div class="scroll"><table id="L-adds"></table></div>
+ <h3><span>Other ingredients</span></h3>
+ <p class="note">Yeast, finings, sugars, fruit and flavourings, ready for future sections. Updated from Breww each week.</p>
+ <div class="scroll"><table id="L-others"></table></div>
+</div></section>
+</main>
+
+<div id="ov" role="dialog" aria-modal="true" aria-labelledby="ovt"><div>
+ <div class="row" style="justify-content:space-between"><h2 id="ovt" style="font-size:24px">Export</h2><button id="ovx">Close</button></div>
+ <p class="note" id="ovn"></p>
+ <textarea id="ovtxt" readonly spellcheck="false"></textarea>
+ <div class="row"><button id="ovc" class="pri" style="background:var(--gold);border-color:var(--gold);color:#1a211c">Copy</button><button id="ovd" hidden>Download file</button><span class="note" id="ovm" role="status"></span></div>
+</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=x=>{const n=typeof x==='number'?x:parseFloat(x);return isFinite(n)?n:0};
+const fmt=(x,d=1)=>isFinite(x)?Number(x).toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'';
+const gbp=x=>'£'+fmt(x,2), pct=(x,d=1)=>fmt(x*100,d)+'%';
+const CNT={grist:10,salts:5,kettle:8,whirl:10,dry:10};
+const MASHROWS=[['hlt','HLT liquor temperature','°C'],['grain_t','Grain temperature (for strike calc)','°C'],['base','Base cover liquor (underlet)','L'],
+ ['mashin','Mash-in time','min'],['strike','Strike temperature','°C'],['mash_t','Target mash temperature','°C'],['ph','Mash pH','pH'],
+ ['stand','Saccharification stand','min'],['ramp','Raise to mash-out','min'],['mashout','Mash-out temperature','°C'],['rest','Mash-out stand','min'],['vorlauf','Vorlauf','min']];
+const TARGETS=[['wort','Target wort collected in FV (L)','',1],['boil_loss','Liquor lost in boil (%)','',0,1],['mash_loss','Liquor lost in mash (%)','10% normal, 12% for NEIPAs',0,1],
+ ['abv','Target ABV (%)','',0],['ff','F factor','0.129 for 26.2–36.0, 0.130 for 36.1–46.5, 0.131 for 46.6–57.1, 0.132 for 57.2+',0],
+ ['nf','Non-fermentables (%)','W34/70 20%, House Ale 22%, strong ales 25%+',0,1],['eff','Brewhouse efficiency (%)','All malt 85%, IPAs 80%, NEIPAs 78%, dark/strong 75%',0,1],
+ ['colour','Target colour (EBC)','',0],['ibu','Target IBU (total perceived)','',0],['ratio','Mash liquor : grist ratio (L/kg)','',0],
+ ['oil','Hop oil target, whole beer (mg/L per ABV%)','',0]];
+const CL=typeof claude!=='undefined'&&claude&&typeof claude.use==='function'?claude:null;
+function localDb(){const K='rc-recipes';const all=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}};let subs=[];
+ const put=o=>{localStorage.setItem(K,JSON.stringify(o));const snap={docs:Object.entries(o).map(([id,d])=>({id,data:()=>d}))};subs.forEach(f=>f(snap))};
+ return{doc:path=>{const [c,id]=path.split('/');return{
+   set:async d=>{if(c!=='recipes')throw new Error('Lists are edited in the Claude version of the calculator');const o=all();o[id]=d;put(o)},
+   delete:async()=>{const o=all();delete o[id];put(o)},onSnapshot:(f)=>{f({exists:false,data:()=>null})}}},
+  collection:()=>({onSnapshot:f=>{subs.push(f);f({docs:Object.entries(all()).map(([id,d])=>({id,data:()=>d}))})}})}}
+const fileDl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}};
+let LISTS=null,TPL=null,STARTERS=null,R=null,curId=null,saved={},db=null,dl=null,lastC=null,listVer={},dbLists={};
+let MAL={},HOP={},SALT={},ADD={};
+
+const blankRecipe=()=>({name:'New recipe',beer:'',wastage:450,t:{wort:2800,boil_loss:.1,mash_loss:.1,abv:4.5,ff:.13,nf:.2,eff:.8,colour:8,ibu:25,ratio:3.1,oil:40,sh_bit:.07,sh_wp:.6,sh_dh:.33},
+ tunMax:2500,scale:[2500,3000,3500],grist:[],salts:[],kettle:[],whirl:[],dry:[],tetra:0,
+ mash:{hlt:[79],grain_t:[15],base:[150],mashin:[30],strike:[71.5,71,72],mash_t:[67.5,67,68],ph:[5.4,5.3,5.5],stand:[60],ramp:[15],mashout:[79,78,80],rest:[10],vorlauf:[10]}});
+function norm(r){
+ const b=blankRecipe();r=JSON.parse(JSON.stringify(r||b));
+ for(const k of ['name','beer','wastage','tunMax','scale','tetra']) if(r[k]===undefined) r[k]=b[k];
+ r.t={...b.t,...(r.t||{})};r.mash={...b.mash,...(r.mash||{})};
+ const pad=(a,n,e)=>{a=(a||[]).slice(0,n);while(a.length<n)a.push({...e});return a};
+ r.grist=pad(r.grist,CNT.grist,{m:null,p:null});r.salts=pad(r.salts,CNT.salts,{s:null,r:null});
+ r.kettle=pad(r.kettle,CNT.kettle,{h:null,a:null,ibu:null,g:null});r.whirl=pad(r.whirl,CNT.whirl,{h:null,a:null,p:null});r.dry=pad(r.dry,CNT.dry,{h:null,a:null,p:null});
+ if(!Array.isArray(r.scale))r.scale=b.scale;return r;
+}
+function indexLists(){MAL={};HOP={};SALT={};ADD={};
+ LISTS.malts.forEach(m=>MAL[m.n]=m);LISTS.hops.forEach(h=>HOP[h.n]=h);LISTS.salts.forEach(s=>SALT[s.n]=s);
+ for(const k in LISTS.adds)LISTS.adds[k].forEach(a=>ADD[k+'|'+a.n]=a);}
+
+// ---------- path get/set
+const getP=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
+function setP(o,p,v){const ks=p.split('.');let a=o;for(let i=0;i<ks.length-1;i++)a=a[ks[i]];a[ks.at(-1)]=v;}
+
+// ---------- build the recipe form (once per recipe load)
+const numIn=(k,pc,step)=>`<input type="number" inputmode="decimal" step="${step||'any'}" data-k="${k}"${pc?' data-pct="1"':''} aria-label="${k}">`;
+const opt=(list,val,label)=>{let h='<option value=""></option>',seen=false;
+ for(const it of list){const s=it.n===val;seen=seen||s;h+=`<option value="${esc(it.n)}"${s?' selected':''}>${esc(label?label(it):it.n)}</option>`}
+ if(val&&!seen)h+=`<option value="${esc(val)}" selected>${esc(val)} (not in Lists)</option>`;return h};
+const sel=(k,list,val,label)=>`<select data-k="${k}" aria-label="${k}">${opt(list,val,label)}</select>`;
+const hopLabel=h=>h.desc?`${h.n} · ${h.desc}`:h.n;
+const o=k=>`<td class="n" data-o="${k}"></td>`, c=k=>`<td class="chk" data-o="${k}"></td>`;
+
+function build(){
+ $('#rname').value=R.name||'';
+ $('#targets').innerHTML=TARGETS.map(([k,l,n,big,pc])=>`<label for="t-${k}">${l}</label>${numIn('t.'+k,pc).replace('<input','<input id="t-'+k+'"')}${n?`<p class="note">${n}</p>`:''}`).join('');
+ $('#share').innerHTML=[['sh_bit','Bittering (%)'],['sh_wp','Whirlpool (%)'],['sh_dh','Dry hop (%)']].map(([k,l])=>`<div><label for="s-${k}">${l}</label>${numIn('t.'+k,1).replace('<input','<input id="s-'+k+'"')}</div>`).join('')+`<div><label>Total</label><output data-o="shtot"></output></div>`;
+ $('#tun').innerHTML=`<label for="tunmax">Mash tun max volume (L)</label>${numIn('tunMax').replace('<input','<input id="tunmax"')}
+  <span>Grain this brew (kg)</span><b data-o="tun.grain" class="n" style="text-align:right"></b>
+  <span>Mash tun fill (L)</span><b data-o="tun.fill" style="text-align:right"></b>
+  <span>Largest brew that fits (L in FV)</span><b data-o="tun.max" style="text-align:right"></b>`;
+ $('#scale tbody').innerHTML=[0,1,2,3].map(i=>`<tr><td>${i?numIn('scale.'+(i-1)):'<b data-o="sc.0.size"></b> <span class="faint">this brew</span>'}</td>${o('sc.'+i+'.g')}${o('sc.'+i+'.f')}${o('sc.'+i+'.p')}${c('sc.'+i+'.s')}</tr>`).join('');
+ $('#exp').innerHTML=`<label for="beer">Beer name in Breww</label><input id="beer" data-k="beer" style="grid-column:1/-1">
+  <label for="wst">Expected wastage (L)</label>${numIn('wastage').replace('<input','<input id="wst"')}`;
+ $('#grist tbody').innerHTML=R.grist.map((r,i)=>`<tr><td>${sel(`grist.${i}.m`,LISTS.malts,r.m)}</td><td>${numIn(`grist.${i}.p`,1)}</td>${['ext','col','kg','sacks','cu','glu','price','cost'].map(k=>o(`g.${i}.${k}`)).join('')}${c(`g.${i}.chk`)}</tr>`).join('')
+  +`<tr class="tot"><td>Total</td>${o('g.tot.p')}<td></td><td></td>${o('g.tot.kg')}${o('g.tot.sacks')}${o('g.tot.cu')}<td></td><td></td>${o('g.tot.cost')}${c('g.tot.chk')}</tr>`;
+ $('#gsum').innerHTML=`<span>Wort colour (EBC)</span><b data-o="colour" style="text-align:right"></b><span class="note" data-o="colourmsg" style="grid-column:1/-1;margin:0"></span>
+  <span>Gluten multiplier (weighted)</span><b data-o="glu" style="text-align:right"></b>`;
+ $('#salts tbody').innerHTML=R.salts.map((r,i)=>`<tr><td>${sel(`salts.${i}.s`,LISTS.salts,r.s)}</td><td>${numIn(`salts.${i}.r`)}</td>${['amt','price','cost','pa','ne','ip'].map(k=>o(`s.${i}.${k}`)).join('')}${c(`s.${i}.chk`)}</tr>`).join('')
+  +`<tr class="tot"><td>Subtotal</td><td></td>${o('s.tot.amt')}<td></td>${o('s.tot.cost')}<td></td><td></td><td></td><td></td></tr>`;
+ $('#mash tbody').innerHTML=MASHROWS.map(([k,l,u])=>{const rng=R.mash[k].length>1||['strike','mash_t','ph','mashout'].includes(k);
+  return `<tr><td class="lab">${l}</td><td>${numIn(`mash.${k}.0`)}</td>${rng?`<td>${numIn(`mash.${k}.1`)}</td><td>${numIn(`mash.${k}.2`)}</td>`:'<td class="off"></td><td class="off"></td>'}<td>${u}</td></tr>`}).join('')
+  .replace('<td class="lab">Base cover liquor (underlet)</td>','<td class="lab">Base cover liquor (underlet)</td>')
+  +`<tr><td class="lab">Main mash liquor</td>${o('m.main')}<td class="off"></td><td class="off"></td><td>L</td></tr>`;
+ const hopRow=(blk,i,r)=>`<tr><td>${sel(`${blk}.${i}.h`,LISTS.hops,r.h,hopLabel)}</td><td>${sel(`${blk}.${i}.a`,LISTS.adds[blk==='kettle'?'kettle':blk==='whirl'?'whirl':'dry'],r.a)}</td>`
+  +(blk==='kettle'?`<td>${numIn(`kettle.${i}.ibu`)}</td><td>${numIn(`kettle.${i}.g`)}</td>`:`<td>${numIn(`${blk}.${i}.p`,1)}</td>${o(`${blk}.${i}.tgt`)}`)
+  +['alpha','oil','util','gph','kg','ibu','oilg','price','cost'].map(k=>o(`${blk}.${i}.${k}`)).join('')+c(`${blk}.${i}.chk`)+'</tr>';
+ const sub=(blk,l)=>`<tr class="tot"><td>${l}</td><td></td><td></td><td></td><td></td><td></td><td></td>${o(blk+'.tot.gph')}${o(blk+'.tot.kg')}${o(blk+'.tot.ibu')}${o(blk+'.tot.oilg')}<td></td>${o(blk+'.tot.cost')}<td></td></tr>`;
+ $('#kettle tbody').innerHTML=R.kettle.map((r,i)=>hopRow('kettle',i,r)).join('')
+  +`<tr style="background:var(--warn)"><td class="lab">Tetra</td><td>Post centrifuge</td><td>${numIn('tetra')}</td><td class="off"></td><td></td><td></td><td></td>${o('tetra.gph')}${o('tetra.kg')}${o('tetra.ibu')}<td class="n">0.0</td>${o('tetra.price')}${o('tetra.cost')}${c('tetra.chk')}</tr>`
+  +sub('kettle','Subtotal, hops + Tetra');
+ $('#whirl tbody').innerHTML=R.whirl.map((r,i)=>hopRow('whirl',i,r)).join('')+sub('whirl','Subtotal');
+ $('#dry tbody').innerHTML=R.dry.map((r,i)=>hopRow('dry',i,r)).join('')+sub('dry','Subtotal');
+ fill();
+}
+function fill(){
+ for(const el of $$('[data-k]')){let v=getP(R,el.dataset.k);
+  if(el.tagName==='SELECT')continue;
+  if(el.dataset.pct&&v!=null&&v!=='')v=+(v*100).toFixed(2);
+  if(document.activeElement!==el)el.value=v??''}
+}
+
+// ---------- calculation (mirrors v14 spreadsheet)
+function calc(){
+ const t=R.t,O={},C={};
+ const wort=N(t.wort),hl=wort/100,copper=wort/(1-N(t.boil_loss)),mashL=copper/(1-N(t.mash_loss));
+ const ferm=N(t.ff)?N(t.abv)/N(t.ff):0,eg=ferm/(1-N(t.nf)),fge=eg-ferm,ldeg=eg*wort,extract=N(t.eff)?ldeg/N(t.eff):0;
+ // grist
+ let gk=0,gc=0,gcu=0,ggl=0,gp=0;C.grist=[];
+ R.grist.forEach((r,i)=>{const m=MAL[r.m]||{},p=N(r.p),ext=N(m.ext),kg=r.m&&p&&ext?extract*p/ext:0,cu=kg*N(m.col),cost=kg*N(m.price);
+  gk+=kg;gcu+=cu;ggl+=kg*N(m.glu);gc+=cost;gp+=p;
+  const P=`g.${i}.`;O[P+'ext']=r.m?fmt(m.ext,0):'';O[P+'col']=r.m?fmt(m.col,1):'';O[P+'kg']=r.m?fmt(kg,2):'';O[P+'sacks']=r.m?fmt(kg/25,1):'';
+  O[P+'cu']=r.m?fmt(cu,1):'';O[P+'glu']=r.m?fmt(m.glu,1):'';O[P+'price']=r.m&&m.price!=null?gbp(m.price):'';O[P+'cost']=r.m?gbp(cost):'';
+  O[P+'chk']=!r.m?'':!MAL[r.m]?'Not in Lists':!p?'Enter a %':!ext?'Add extract on Lists':m.col==null?'Add colour on Lists':m.price==null?'No price on Lists':'';
+  if(r.m&&kg>0)C.grist.push({n:r.m,kg,ext:N(m.ext),col:N(m.col),p});});
+ O['g.tot.p']=pct(gp);O['g.tot.kg']=fmt(gk,2);O['g.tot.sacks']=fmt(gk/25,1);O['g.tot.cu']=fmt(gcu,1);O['g.tot.cost']=gbp(gc);
+ O['g.tot.chk']=Math.abs(gp-1)>1e-4?`Grist is ${pct(gp)}, should be 100%`:'';
+ const colour=wort?gcu*10*.85/wort:0;O.colour=fmt(colour,1);
+ O.colourmsg=colour>N(t.colour)*1.1?'Above target colour':colour<N(t.colour)*.9?'Below target colour':'Within 10% of target colour';
+ O.glu=fmt(gk?ggl/gk:0,2);
+ const init=gk*N(t.ratio),sparge=mashL-init;
+ // volumes
+ const V=[['Brewlength (hL)',fmt(hl,2)],['Wort in copper pre-boil (L)',fmt(copper,0)],['Total mash liquor (L)',fmt(mashL,0)],['Initial mash liquor (L)',fmt(init,0),'Grain × liquor : grist ratio'],
+  ['Sparge liquor (L)',fmt(sparge,0)],['Fermentable gravity (°)',fmt(ferm,2)],['Original gravity, excess (°)',fmt(eg,2),fmt(eg/4,2)+' °Plato'],['Original gravity (SG)',fmt(1+eg/1000,4)],
+  ['Final gravity, excess (°)',fmt(fge,2),fmt(fge/4,2)+' °Plato'],['Final gravity (SG)',fmt(1+fge/1000,4)],['Malt needed (litre degrees)',fmt(ldeg,0)],['Total litre degree extract needed',fmt(extract,0),'Malt needed ÷ efficiency']];
+ C.vol={hl,copper,mashL,init,sparge,eg,fge,og:1+eg/1000,fg:1+fge/1000};
+ // mash tun
+ const fill=gk*N(t.ratio),tmax=N(R.tunMax),tp=tmax?fill/tmax:0;
+ O['tun.grain']=fmt(gk,1);O['tun.fill']=fmt(fill,0)+' L';O['tun.max']=fill?fmt(tmax/(fill/wort),0):'';
+ O.tunmsg=tp<=1?`${pct(tp)} full. Fits, with ${fmt(tmax-fill,0)} L spare.`:`${pct(tp)} full. Overfills by ${fmt(fill-tmax,0)} L.`;C.tun={tp,fill};
+ [wort,...R.scale.map(N)].forEach((s,i)=>{const g=wort?gk*s/wort:0,f=g*N(t.ratio),p=tmax?f/tmax:0;
+  if(!i)O['sc.0.size']=fmt(s,0);O[`sc.${i}.g`]=fmt(g,1);O[`sc.${i}.f`]=fmt(f,0);O[`sc.${i}.p`]=pct(p);O[`sc.${i}.s`]=s?(p<=1?'✓ Fits':`✗ Overfills by ${fmt(f-tmax,0)} L`):''});
+ // salts
+ let sa=0,sc=0;C.salts=[];
+ R.salts.forEach((r,i)=>{const s=SALT[r.s]||{},rate=N(r.r),amt=r.s?rate*hl:0,cost=amt/1000*N(s.price);sa+=amt;sc+=cost;const P=`s.${i}.`;
+  O[P+'amt']=r.s?fmt(amt,1)+' '+(s.unit==='L'?'ml':'g'):'';O[P+'price']=r.s&&s.price!=null?gbp(s.price):'';O[P+'cost']=r.s?gbp(cost):'';
+  O[P+'pa']=r.s?fmt(s.pa,1):'';O[P+'ne']=r.s?fmt(s.ne,1):'';O[P+'ip']=r.s?fmt(s.ip,1):'';
+  O[P+'chk']=!r.s?'':!SALT[r.s]?'Not in Lists':!rate?'Enter a rate':s.price==null?'No price on Lists':'';
+  if(r.s&&amt>0)C.salts.push({n:r.s,amt,unit:s.unit||'kg',rate});});
+ O['s.tot.amt']=fmt(sa,1);O['s.tot.cost']=gbp(sc);
+ // mash
+ const M=k=>N(R.mash[k]?.[0]);const main=init-M('base');O['m.main']=fmt(main,0);
+ const theory=N(t.ratio)?(.41/N(t.ratio))*(M('mash_t')-M('grain_t'))+M('mash_t'):0,mtime=M('stand')+M('ramp')+M('rest')+M('vorlauf');
+ C.mash={main,base:M('base'),theory};
+ // hops
+ const H=h=>HOP[h]||{};
+ const totals={};
+ let kIbu=0,kOil=0;C.kettle=[];
+ R.kettle.forEach((r,i)=>{const h=H(r.h),a=ADD['kettle|'+r.a]||{},al=N(h.alpha),u=N(a.util),ibu=N(r.ibu);
+  const gph=ibu>0?(al&&u?ibu*.1/u/(al/100):0):N(r.g),kg=r.h?gph*hl/1000:0,ibuC=ibu>0?ibu:gph*u*al/100/.1,oilg=kg*N(h.oil)*10,cost=kg*N(h.price);
+  if(r.h){kIbu+=ibuC;kOil+=oilg}const P=`kettle.${i}.`;
+  Object.assign(O,{[P+'alpha']:r.h?fmt(h.alpha,1):'',[P+'oil']:r.h?fmt(h.oil,1):'',[P+'util']:r.a?pct(u,0):'',[P+'gph']:r.h?fmt(gph,1):'',[P+'kg']:r.h?fmt(kg,3):'',
+   [P+'ibu']:r.h?fmt(ibuC,1):'',[P+'oilg']:r.h?fmt(oilg,1):'',[P+'price']:r.h&&h.price!=null?gbp(h.price):'',[P+'cost']:r.h?gbp(cost):''});
+  O[P+'chk']=!r.h?'':!HOP[r.h]?'Not in Lists':!r.a?'Pick an addition':ibu>0&&!al?'Add alpha on Lists':!ibu&&!N(r.g)?'Enter IBU or g/hL':h.oil==null?'No oil % on Lists':h.price==null?'No price on Lists':'';
+  if(r.h&&kg>0)C.kettle.push({n:r.h,a:r.a,kg,alpha:h.alpha,ibu:ibuC});
+  add(totals,'kettle',{kg,gph,ibu:r.h?ibuC:0,oilg,cost});});
+ const tp_=HOP.Tetra||{},tIbu=N(R.tetra),tg=tIbu/1.1,tkg=tg*hl/1000,tcost=tkg*N(tp_.price);
+ Object.assign(O,{'tetra.gph':fmt(tg,1),'tetra.kg':fmt(tkg,3),'tetra.ibu':fmt(tIbu,1),'tetra.price':tp_.price!=null?gbp(tp_.price):'','tetra.cost':gbp(tcost),'tetra.chk':tIbu?fmt(tkg*1000,1)+' ml (1 ml ≈ 1 g)':''});
+ C.tetra={kg:tkg,ibu:tIbu};
+ const stage=(blk,share)=>{const tgt=N(t.oil)*N(share);let sh=0,og=0;C[blk]=[];
+  R[blk].forEach((r,i)=>{const h=H(r.h),a=ADD[(blk==='whirl'?'whirl':'dry')+'|'+r.a]||{},p=N(r.p),rt=r.h&&p?tgt*p:0,oil=N(h.oil);
+   const kg=r.h&&rt&&oil?rt*N(t.abv)*wort/1000/(oil*10):0,gph=hl?kg*1000/hl:0,u=N(a.util),ibu=gph*u*N(h.alpha)/100/.1,oilg=kg*oil*10,cost=kg*N(h.price);
+   if(r.h){sh+=p;og+=oilg}const P=`${blk}.${i}.`;
+   Object.assign(O,{[P+'tgt']:r.h&&p?fmt(rt,2):'',[P+'alpha']:r.h?fmt(h.alpha,1):'',[P+'oil']:r.h?fmt(h.oil,1):'',[P+'util']:r.a?pct(u,0):'',[P+'gph']:r.h?fmt(gph,1):'',
+    [P+'kg']:r.h?fmt(kg,3):'',[P+'ibu']:r.h?fmt(ibu,1):'',[P+'oilg']:r.h?fmt(oilg,1):'',[P+'price']:r.h&&h.price!=null?gbp(h.price):'',[P+'cost']:r.h?gbp(cost):''});
+   O[P+'chk']=!r.h?'':!HOP[r.h]?'Not in Lists':!r.a?'Pick an addition':!p?'Enter % of stage oil':!oil?'No oil % on Lists, can’t size':u>0&&!N(h.alpha)?'Add alpha on Lists':h.price==null?'No price on Lists':'';
+   if(r.h&&kg>0)C[blk].push({n:r.h,a:r.a,kg,alpha:h.alpha,p,pf:r.a==='POST FUGE DH',ibu});
+   const grp=blk==='dry'&&r.a==='POST FUGE DH'?'pf':blk;add(totals,grp,{kg,gph,ibu,oilg,cost});add(totals,blk+'Blk',{kg,gph,ibu,oilg,cost});});
+  const ach=wort&&N(t.abv)?og*1000/wort/N(t.abv):0;return{tgt,sh,ach}};
+ const W=stage('whirl',t.sh_wp),D=stage('dry',t.sh_dh);
+ for(const[blk,s]of [['kettle',{...totals.kettle}],['whirl',totals.whirlBlk],['dry',totals.dryBlk]]){const x=s||{};
+  if(blk==='kettle'){x.kg=N(x.kg)+tkg;x.gph=N(x.gph)+tg;x.ibu=N(x.ibu)+tIbu;x.cost=N(x.cost)+tcost}
+  O[blk+'.tot.gph']=fmt(N(x.gph),1);O[blk+'.tot.kg']=fmt(N(x.kg),3);O[blk+'.tot.ibu']=fmt(N(x.ibu),1);O[blk+'.tot.oilg']=fmt(N(x.oilg),1);O[blk+'.tot.cost']=gbp(N(x.cost));}
+ // checks
+ const hotW=N(totals.whirlBlk?.ibu),totIbu=kIbu+hotW+tIbu,bitT=N(t.oil)*N(t.sh_bit),bitA=wort&&N(t.abv)?kOil*1000/wort/N(t.abv):0;
+ const ck=(a,b,tol,u)=>Math.abs(a-b)<=tol?'✓ On target':(a>b?`✗ Over target by ${fmt(a-b,u)}`:`✗ Under target by ${fmt(b-a,u)}`);
+ const shtot=N(t.sh_bit)+N(t.sh_wp)+N(t.sh_dh);O.shtot=pct(shtot)+(Math.abs(shtot-1)<5e-4?' ✓':' ✗');
+ const BIT=[['Bitterness target (IBU)',fmt(N(t.ibu),1),'From brew targets'],['Kettle hops (IBU)',fmt(kIbu,1)],['Hot whirlpool (IBU)',fmt(hotW,1),'Only hot “Whirlpool” additions count'],
+  ['Tetra, post centrifuge (perceived IBU)',fmt(tIbu,1)],['Total bitterness (IBU)',fmt(totIbu,1),N(t.ibu)?ck(totIbu,N(t.ibu),.5,1)+(Math.abs(totIbu-N(t.ibu))>.5?' IBU':''):'Set a target IBU',1],
+  ['Bittering oil target (mg/L per ABV%)',fmt(bitT,2),'Hop oil target × bittering share'],['Bittering oil achieved (mg/L per ABV%)',fmt(bitA,2),ck(bitA,bitT,.05,2)+(Math.abs(bitA-bitT)>.05?'. Change hop choice or the IBU split.':''),1]];
+ const OC=(s,label)=>[['Stage oil target (mg/L per ABV%)',fmt(s.tgt,2),label],['Stage oil target (mg/L)',fmt(s.tgt*N(t.abv),1)],
+  ['Hop shares allocated',pct(s.sh),Math.abs(s.sh-1)<5e-4?'✓ Shares add up to 100%':(s.tgt?`✗ Shares add up to ${pct(s.sh)}, should be 100%`:''),1],
+  ['Oil achieved (mg/L per ABV%)',fmt(s.ach,2),s.tgt?ck(s.ach,s.tgt,.05,2)+(s.ach<s.tgt-.05?'. Check hops missing oil % data.':''):'No oil target for this stage',1]];
+ // hop totals
+ const g=x=>x||{},rows=[['Bittering and kettle hops',g(totals.kettle)],['Tetra, post centrifuge',{kg:tkg,gph:tg,ibu:tIbu,oilg:0,cost:tcost}],['Whirlpool',g(totals.whirl)],['Dry hop',g(totals.dry)],['POST FUGE DH',g(totals.pf)]];
+ const all={};rows.forEach(([,x])=>add(all,'a',x));rows.push(['All hops + Tetra',all.a]);
+ const htot=rows.map(([l,x],i)=>{const oil=N(x.oilg),mgl=wort?oil*1000/wort:0;return `<tr${i===rows.length-1?' class="tot"':''}><td>${l}</td><td class="n">${fmt(N(x.kg),3)}</td><td class="n">${fmt(N(x.gph),1)}</td><td class="n">${fmt(N(x.ibu),1)}</td><td class="n">${fmt(oil,1)}</td><td class="n">${fmt(mgl,1)}</td><td class="n">${fmt(N(t.abv)?mgl/N(t.abv):0,1)}</td><td class="n">${gbp(N(x.cost))}</td><td class="n">${gbp(hl?N(x.cost)/hl:0)}</td></tr>`}).join('');
+ const hopCost=N(all.a.cost)-tcost,tot=gc+sc+hopCost+tcost;
+ C.cost={malt:gc,salts:sc,hops:hopCost,tetra:tcost,tot};C.oilAll=wort&&N(t.abv)?N(all.a.oilg)*1000/wort/N(t.abv):0;C.ibu=totIbu;C.colour=colour;
+ const COST=[['Malt',gbp(gc)],['Salts',gbp(sc)],['Hops',gbp(hopCost)],['Tetra',gbp(tcost)],['Total malt, salts, hops and Tetra',gbp(tot),'',2],['Cost per hL',gbp(hl?tot/hl:0)],['Cost per litre','£'+fmt(wort?tot/wort:0,3)]];
+ const MC=[['Total initial mash liquor (L)',fmt(init,0),'Grain × liquor : grist ratio'],['Theoretical strike temperature (°C)',fmt(theory,1),'(0.41 ÷ L per kg) × (mash temp − grain temp) + mash temp. Ignores heat loss to the tun.'],
+  ['Strike target vs theory (°C)',(M('strike')-theory>=0?'+':'')+fmt(M('strike')-theory,1),'Your brewhouse’s correction'],['Mash conversion & lautering time (min)',fmt(mtime,0),'Stand + raise + mash-out stand + vorlauf. The Breww stage is set to 90 min.'],['Mash-in to run-off (min)',fmt(M('mashin')+mtime,0)]];
+ return {O,C,V,BIT,W:OC(W,'Hop oil target × whirlpool share'),D:OC(D,'Hop oil target × dry hop share, including POST FUGE DH'),htot,COST,MC,
+  figs:{og:1+eg/1000,fg:1+fge/1000,eg,fge,colour,ibu:totIbu,oil:C.oilAll,tp:C.tun.tp,ph:hl?tot/hl:0,gk}};
+}
+function add(o,k,x){const a=o[k]||(o[k]={kg:0,gph:0,ibu:0,oilg:0,cost:0});for(const q in a)a[q]+=N(x[q])}
+const sumRows=rows=>rows.map(([l,v,n,bold])=>`<tr${bold===2?' class="tot"':''}><td>${esc(l)}</td><td class="n"${bold?' style="font-weight:700"':''}>${esc(v)}</td><td class="note${n&&/^✗/.test(n)?' bad':n&&/^✓/.test(n)?' ok':''}" style="margin:0">${esc(n||'')}</td></tr>`).join('');
+
+function paint(){
+ const r=calc();lastC=r.C;const t=R.t;
+ for(const el of $$('[data-o]')){const v=r.O[el.dataset.o]??'';if(el.textContent!==v)el.textContent=v;
+  el.classList.toggle('bad',/^✗|Overfills|Not in|Enter|Add |No |Pick|should be|can’t/.test(v)&&el.classList.contains('chk')||/✗/.test(v));el.classList.toggle('ok',/^✓|✓$/.test(v)&&!/✗/.test(v))}
+ $('#vol tbody').innerHTML=sumRows(r.V);$('#bitter tbody').innerHTML=sumRows(r.BIT);$('#ocw tbody').innerHTML=sumRows(r.W);$('#ocd tbody').innerHTML=sumRows(r.D);
+ $('#htot tbody').innerHTML=r.htot;$('#cost tbody').innerHTML=sumRows(r.COST);$('#mashc tbody').innerHTML=sumRows(r.MC);
+ const tb=$('#tunbar');tb.firstElementChild.style.width=Math.min(100,r.figs.tp*100)+'%';tb.classList.toggle('bad',r.figs.tp>1);
+ $('#tunmsg').textContent=r.O.tunmsg;$('#tunmsg').className='note '+(r.figs.tp>1?'bad':'ok');
+ for(const[k]of MASHROWS){const v=R.mash[k];const inp=$(`[data-k="mash.${k}.0"]`);if(!inp)continue;const bad=v.length>2&&v[1]!=null&&v[2]!=null&&v[1]!==''&&v[2]!==''&&(N(v[0])<N(v[1])||N(v[0])>N(v[2]));inp.style.background=bad?'var(--warn)':'';inp.style.color=bad?'var(--bad)':''}
+ const f=r.figs,d=(a,b,u,dp)=>{const x=a-b;return Math.abs(x)<(u||.05)?['ok','on target']:['bad',(x>0?'+':'−')+fmt(Math.abs(x),dp??1)+' vs target']};
+ const FIG=[['OG',fmt(f.og,4),'',fmt(f.eg/4,1)+' °P'],['FG',fmt(f.fg,4),'',fmt(f.fge/4,1)+' °P'],['ABV',fmt(N(t.abv),1)+'%','',''],
+  ['Colour EBC',fmt(f.colour,1),...(()=>{const [c,m]=d(f.colour,N(t.colour),N(t.colour)*.1,1);return[c,m]})()],
+  ['IBU',fmt(f.ibu,1),...d(f.ibu,N(t.ibu),.51,1)],['Oil mg/L per ABV%',fmt(f.oil,1),...d(f.oil,N(t.oil),.1,1)],
+  ['Mash tun',pct(f.tp,0),f.tp>1?'bad':'ok',fmt(f.gk,0)+' kg grain'],['Cost per hL',gbp(f.ph),'','']];
+ $('#figs').innerHTML=FIG.map(([l,v,c,s])=>`<div class="fig ${c}"><span>${l}</span><b>${esc(v)}</b><small>${esc(s)}</small></div>`).join('');
+ dirty();
+}
+
+// ---------- events
+let tmr;
+$('#v-recipe').addEventListener('input',onIn);$('#v-recipe').addEventListener('change',onIn);$('#rname').addEventListener('input',onIn);
+function onIn(e){const el=e.target,k=el.dataset.k;if(!k)return;let v=el.value;
+ if(el.type==='number'){v=v===''?null:parseFloat(v);if(v!=null&&!isFinite(v))return;if(el.dataset.pct&&v!=null)v=v/100}
+ else if(el.tagName==='SELECT'&&v==='')v=null;
+ setP(R,k,v);paint();clearTimeout(tmr);tmr=setTimeout(saveDraft,400)}
+function saveDraft(){try{localStorage.setItem('rc-draft',JSON.stringify({id:curId,R}))}catch(e){}}
+function dirty(){const s=curId&&saved[curId];const d=!s||JSON.stringify(strip(s))!==JSON.stringify(strip(R));$('#bSave').textContent=d?'Save':'Saved';}
+const strip=r=>{const x=norm(r);delete x.savedAt;delete x.savedBy;return x};
+const say=(m,ms=4000)=>{$('#msg').textContent=m;clearTimeout(say.t);say.t=setTimeout(()=>$('#msg').textContent='',ms)};
+const slug=s=>(s||'recipe').toString().normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'recipe';
+
+function loadRecipe(id,r){curId=id;R=norm(r);build();paint();saveDraft();renderSaved();const n=$('#rnote');n.textContent=R.note||'';n.hidden=!R.note}
+function renderSaved(){const s=$('#saved');const ids=Object.keys(saved).sort((a,b)=>(saved[a].name||'').localeCompare(saved[b].name||''));
+ s.innerHTML=(db?'':'<option value="">Saving needs sign-in</option>')+(curId&&!saved[curId]?`<option value="${esc(curId)}" selected>${esc(R.name)} (not saved)</option>`:'')+(!curId?'<option value="" selected>Unsaved recipe</option>':'')
+  +[['Your recipes',ids.filter(i=>saved[i].group!=='As brewed')],['As brewed in Breww (last 12 months)',ids.filter(i=>saved[i].group==='As brewed')]].filter(g=>g[1].length)
+   .map(([g,l])=>`<optgroup label="${esc(g)}">`+l.map(i=>`<option value="${esc(i)}"${i===curId?' selected':''}>${esc(saved[i].name||i)}</option>`).join('')+'</optgroup>').join('')}
+$('#saved').addEventListener('change',e=>{const id=e.target.value;if(saved[id]){loadRecipe(id,saved[id]);say('Opened '+(saved[id].name||id))}});
+async function save(asNew){if(!db){say('Saving needs you to be signed in to claude.ai.');return}
+ let id=curId;if(asNew||!id){const base=slug(R.name);id=base;let n=2;while(saved[id]&&(asNew||id!==curId))id=base+'-'+n++;
+  if(asNew&&id!==curId&&R.name===saved[curId]?.name){R.name=R.name+' (copy)';$('#rname').value=R.name}}
+ if(asNew){delete R.group;delete R.source}
+ try{await db.doc('recipes/'+id).set({...JSON.parse(JSON.stringify(R)),savedAt:Date.now()});curId=id;saved[id]=JSON.parse(JSON.stringify(R));renderSaved();dirty();saveDraft();say('Saved '+R.name)}
+ catch(e){say('Couldn’t save: '+(e.message||e))}}
+$('#bSave').onclick=()=>save(false);$('#bCopy').onclick=()=>save(true);
+$('#bNew').onclick=()=>{loadRecipe(null,blankRecipe());say('New recipe started. Name it, then save.')};
+$('#bDel').onclick=async e=>{const b=e.target;if(!curId||!saved[curId]){say('This recipe isn’t saved, so there’s nothing to delete.');return}
+ if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Confirm delete';setTimeout(()=>{b.dataset.arm='';b.textContent='Delete'},4000);return}
+ b.dataset.arm='';b.textContent='Delete';try{await db.doc('recipes/'+curId).delete();const n=R.name;delete saved[curId];curId=null;renderSaved();say('Deleted '+n)}catch(err){say('Couldn’t delete: '+(err.message||err))}};
+
+// ---------- hash routing
+function route(){const v=location.hash==='#lists'?'lists':'recipe';$('#v-recipe').hidden=v!=='recipe';$('#v-lists').hidden=v!=='lists';
+ $('#nav-recipe').toggleAttribute('aria-current',v==='recipe');$('#nav-lists').toggleAttribute('aria-current',v==='lists');
+ $('#nav-recipe').setAttribute('aria-current',v==='recipe'?'page':'false');$('#nav-lists').setAttribute('aria-current',v==='lists'?'page':'false');if(v==='lists')renderLists()}
+addEventListener('hashchange',route);
+
+// ---------- Lists view
+const LCOLS={malts:[['n','Malt (Breww name)','t'],['ext','Extract (L°/kg)'],['col','Colour (EBC)'],['glu','Gluten mult.'],['price','£/kg'],['date','Last delivery','r'],['note','Source / notes','r']],
+ hops:[['n','Hop (Breww name)','t'],['desc','Descriptors','t'],['alpha','Alpha %'],['oil','Oil %'],['price','£/kg'],['date','Last delivery','r'],['note','Source / notes','r']],
+ salts:[['n','Salt (Breww name)','t'],['unit','Unit','t'],['price','£ per kg/L'],['pa','Pale ale g/hL'],['ne','NEIPA g/hL'],['ip','IPA g/hL'],['date','Last delivery','r'],['note','Source / notes','r']]};
+function renderLists(){if(!LISTS)return;
+ $('#lstamp').textContent=`${LISTS.source||'Lists'}. Last refreshed ${LISTS.updated||'–'}. Orange cells are missing data. Names must match Breww stock items exactly.`;
+ for(const L in LCOLS){$('#L-'+L).innerHTML='<thead><tr>'+LCOLS[L].map(([,h])=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+
+  LISTS[L].map((it,i)=>'<tr>'+LCOLS[L].map(([k,,ty])=>ty==='r'?`<td class="faint" style="font-size:13px">${esc(it[k]??'')}</td>`:
+   `<td${it[k]==null||it[k]===''?' style="background:var(--warn)"':''}><input data-l="${L}.${i}.${k}"${ty==='t'?'':' type="number" step="any" inputmode="decimal"'} value="${esc(it[k]??'')}" aria-label="${esc(k)}"></td>`).join('')+'</tr>').join('')+'</tbody>'}
+ $('#L-adds').innerHTML='<thead><tr><th>Stage</th><th>Addition</th><th>Utilisation %</th></tr></thead><tbody>'+Object.entries(LISTS.adds).map(([s,a])=>a.map((x,i)=>`<tr><td>${{kettle:'Bittering / kettle',whirl:'Whirlpool',dry:'Dry hop'}[s]}</td><td><input data-l="adds.${s}.${i}.n" value="${esc(x.n)}"></td><td><input type="number" step="any" data-l="adds.${s}.${i}.util" data-pct="1" value="${esc(+(N(x.util)*100).toFixed(4))}"></td></tr>`).join('')).join('')+'</tbody>';
+ $('#L-others').innerHTML='<thead><tr><th>Ingredient</th><th>Type</th><th>Unit</th><th class="n">Price</th><th>Source</th></tr></thead><tbody>'+(LISTS.others||[]).map(x=>`<tr><td>${esc(x.n)}</td><td>${esc(x.type)}</td><td>${esc(x.unit)}</td><td class="n">${x.price!=null?gbp(x.price):''}</td><td class="faint" style="font-size:13px">${esc(x.note)}</td></tr>`).join('')+'</tbody>';
+}
+$('#v-lists').addEventListener('change',e=>{const el=e.target,k=el.dataset.l;if(!k)return;let v=el.value;
+ if(el.type==='number'){v=v===''?null:parseFloat(v);if(el.dataset.pct&&v!=null)v=v/100}else v=v.trim()||null;
+ const ks=k.split('.');let a=LISTS;for(let i=0;i<ks.length-1;i++)a=a[ks[i]];a[ks.at(-1)]=v;el.parentElement.style.background=v==null?'var(--warn)':'';
+ indexLists();listsDirty=true;$('#lmsg').textContent='Unsaved changes';build();});
+let listsDirty=false;
+$('#v-lists').addEventListener('click',e=>{const a=e.target.dataset.add;if(!a)return;const blank={malts:{n:'',ext:null,col:null,glu:1,price:null,note:'Added in the calculator'},hops:{n:'',desc:'',alpha:null,oil:null,price:null,note:'Added in the calculator'},salts:{n:'',unit:'kg',price:null,note:'Added in the calculator'}}[a];
+ LISTS[a].push({...blank});renderLists();const ins=$$(`[data-l^="${a}.${LISTS[a].length-1}."]`);ins[0]?.focus()});
+$('#bSaveLists').onclick=async()=>{if(!CL){$('#lmsg').textContent='Lists can’t be saved from the website. Edit them in the Claude version of the calculator, or in lists.json in the repository.';return}
+ if(!db){$('#lmsg').textContent='Saving lists needs you to be signed in to claude.ai.';return}
+ try{for(const L of ['malts','hops','salts','adds']){const items=L==='adds'?LISTS.adds:LISTS[L].filter(x=>x.n);await db.doc('lists/'+L).set({items,updated:LISTS.updated||'',source:LISTS.source||'',editedAt:Date.now()})}
+  listsDirty=false;$('#lmsg').textContent='Lists saved for everyone.'}catch(e){$('#lmsg').textContent='Couldn’t save lists: '+(e.message||e)}};
+
+// ---------- export: YAML (Breww) and BeerXML
+const FLOATK=new Set(['malt_colour','malt_extract','alpha_acid','brewhouse_efficiency']);
+function ysc(v,k){if(typeof v==='boolean')return String(v);if(typeof v==='number')return FLOATK.has(k)&&Number.isInteger(v)?v+'.0':String(+v.toFixed(6));
+ const s=String(v);if(s===''||/^\s|\s$/.test(s)||/^[-?:,\[\]{}#&*!|>'"%@`]/.test(s)||/: |:$| #|\n|\t/.test(s)||/^(true|false|yes|no|on|off|null|~|y|n)$/i.test(s)||/^[-+]?(\d[\d_]*(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/.test(s))return "'"+s.replace(/'/g,"''")+"'";return s}
+function yobj(o,ind){let out='';for(const[k,v]of Object.entries(o)){if(v==null)continue;const p=' '.repeat(ind)+k+':';
+ if(Array.isArray(v)){out+=v.length?p+'\n'+yarr(v,ind):p+' []\n'}else if(typeof v==='object'){out+=p+'\n'+yobj(v,ind+2)}else out+=p+' '+ysc(v,k)+'\n'}return out}
+function yarr(a,ind){let out='';for(const it of a){if(it&&typeof it==='object'&&!Array.isArray(it)){const s=yobj(it,ind+2);out+=' '.repeat(ind)+'- '+s.slice(ind+2)}else out+=' '.repeat(ind)+'- '+ysc(it)+'\n'}return out}
+const r3=x=>+(+x).toFixed(3),q=(x,u)=>`${+(+x).toFixed(3)} ${u}`;
+function ing(n,qty,trig,attrs,notes){const a={type:'add_ingredient',trigger:trig,stock_item_name:n,quantity:qty};if(attrs)a.ingredient_attributes=attrs;
+ return Object.assign(a,{notes:notes||'Weigh out as determined by recipe & batch analysis',is_optional:false,is_own_production_task:false})}
+const ST=()=>({type:'start_of_stage'}),AF=()=>({type:'immediately_after_previous_action'});
+function buildYaml(){const C=lastC,t=R.t,d=JSON.parse(JSON.stringify(TPL)),S={};d.stages.forEach(s=>S[s.name]=s);const warn=[];
+ d.recipe={name:R.name,beer_name:R.beer||R.name,batch_size:`${N(t.wort)} L`,brewhouse_efficiency:+(N(t.eff)*100).toFixed(1),expected_wastage:`${N(R.wastage)} L`};
+ const nonIng=a=>a.filter(x=>x.type!=='add_ingredient');
+ // grist + salts
+ const p=S['Prep Malts & Salts'];const gi=C.grist.map((g,i)=>ing(g.n,q(g.kg,'kg'),i?AF():ST(),{malt_colour:g.col,malt_extract:g.ext}));
+ const si=C.salts.map(s=>ing(s.n,s.unit==='L'?q(s.amt/1000,'L'):q(s.amt/1000,'kg'),AF(),null,'Weigh out as determined by recipe'));
+ p.actions=[...gi,...si,...nonIng(p.actions)];
+ // mash
+ const m=S['Mash'].actions,w=m.filter(a=>a.type==='add_water');if(w[0])w[0].quantity=`${Math.round(C.mash.base)} L`;
+ if(w[1]){w[1].quantity=`${Math.round(C.mash.main)} L`;w[1].notes=String(w[1].notes||'').replace(/Total mash liquor \d+L/,`Total mash liquor ${Math.round(C.vol.init)}L`)}
+ const rd=(a,k,u)=>{const v=R.mash[k];a.target=`${N(v[0])} ${u}`;if(v[1]!=null&&v[2]!=null&&v[1]!==''&&v[2]!=='')a.thresholds={acceptable:{min:`${N(v[1])} ${u}`,max:`${N(v[2])} ${u}`}}};
+ const st=m.find(a=>a.type==='reading'&&a.reading_type==='temperature');if(st)rd(st,'strike','°C');
+ const cv=S['Mash Conversion & Lautering'].actions;
+ const mt=cv.find(a=>a.input_variable_name==='mash_temp');if(mt)rd(mt,'mash_t','°C');const ph=cv.find(a=>a.input_variable_name==='mash_ph');if(ph)rd(ph,'ph','ph');
+ const mo=cv.filter(a=>a.type==='reading'&&a.reading_type==='temperature'&&!a.input_variable_name).pop();if(mo)rd(mo,'mashout','°C');
+ const hlt=S['Fill & temperate water tanks'].actions.find(a=>a.type==='change_temperature');if(hlt)hlt.target=`${N(R.mash.hlt[0])} °C`;
+ // first wort + sparge
+ const la=S['Lauter run-off & sparge'].actions;const sp=la.find(a=>a.type==='add_water');if(sp)sp.quantity=`${Math.round(C.vol.sparge)} L`;
+ const hopAttr=h=>N(h.alpha)?{alpha_acid:N(h.alpha)}:null;
+ const fw=C.kettle.filter(h=>h.a==='First wort').map(h=>ing(h.n,q(h.kg,'kg'),AF(),hopAttr(h)));
+ let li=la.findIndex(a=>a.type==='add_ingredient');la.splice(li,la.filter(a=>a.type==='add_ingredient').length,...fw);
+ if(!fw.length){const ix=la.findIndex(a=>/first wort hops/i.test(a.instructions||''));if(ix>=0)la.splice(ix,1)}
+ // boil
+ const bo=S['Boil'];const bh=C.kettle.filter(h=>h.a!=='First wort').map(h=>{const mins=parseInt(h.a)||60;return ing(h.n,q(h.kg,'kg'),mins>=60?ST():{type:'time_before_end_of_stage',duration:`${mins} minutes`},hopAttr(h))});
+ bo.actions=[...bh,...bo.actions.filter(a=>!(a.type==='add_ingredient'&&HOP[a.stock_item_name]))];
+ // whirlpool
+ const wa=S['Whirlpool'].actions;const wi=wa.findIndex(a=>a.type==='add_ingredient');const wh=C.whirl.map(h=>ing(h.n,q(h.kg,'kg'),AF(),null));
+ S['Whirlpool'].actions=[...wa.slice(0,wi).filter(a=>a.type!=='add_ingredient'),...wh,...wa.slice(wi).filter(a=>a.type!=='add_ingredient')];
+ if(C.whirl.some(h=>h.a==='Whirlpool'))warn.push('Hot whirlpool hops go in at the template’s 70 °C whirlpool step. Change the temperature step in Breww if they go in hot.');
+ // dry hop
+ const fe=S['Fermenting'].actions,dh=C.dry.filter(h=>!h.pf);const fi=fe.findIndex(a=>a.type==='add_ingredient');
+ let fa=[...fe.slice(0,fi),...dh.map(h=>ing(h.n,q(h.kg,'kg'),AF(),null)),...fe.slice(fi).filter(a=>a.type!=='add_ingredient')];
+ if(!dh.length)fa=fa.filter(a=>!/dry hop|hop slurry/i.test((a.instructions||'')+(a.notes||'')));S['Fermenting'].actions=fa;
+ // conditioning: post fuge dry hop + tetra
+ const co=S['Conditioning'].actions,pf=C.dry.filter(h=>h.pf).map(h=>ing(h.n,q(h.kg,'kg'),AF(),null));
+ const ci=co.findIndex(a=>/centrifuge/i.test(a.instructions||''));const te=co.find(a=>a.stock_item_name==='Tetra');
+ if(te){if(C.tetra.kg>0)te.quantity=`${Math.round(C.tetra.kg*1000)} g`;else co.splice(co.indexOf(te),1)}
+ if(pf.length)co.splice(ci>=0?ci+1:0,0,...pf);
+ // OG
+ const cut=S['Cut Wort to target Original Gravity'].actions;const og=C.vol.og,cutL=N((cut.find(a=>a.type==='add_water')||{}).quantity?.toString().split(' ')[0]);
+ const sgs=cut.filter(a=>a.reading_type==='gravity');const pre=1+C.vol.eg*N(t.wort)/Math.max(1,N(t.wort)-cutL)/1000;
+ if(sgs[0]){sgs[0].target=`${+pre.toFixed(4)} sg`;sgs[0].thresholds={acceptable:{min:`${+(pre-.0041).toFixed(4)} sg`,max:`${+(pre+.0041).toFixed(4)} sg`}}}
+ if(sgs[1]){sgs[1].target=`${+og.toFixed(4)} sg`;sgs[1].thresholds={acceptable:{min:`${+(og-.0005).toFixed(4)} sg`,max:`${+(og+.0005).toFixed(4)} sg`}};sgs[1].notes=`Target ${+og.toFixed(4)}`}
+ cut.filter(a=>a.reading_type==='volume').forEach(a=>{const v=/^Target/.test(a.notes||'')?N(t.wort):N(t.wort)-cutL;a.target=`${v} l`;a.thresholds={acceptable:{min:`${v-100} l`,max:`${v+100} l`}};if(/^Target/.test(a.notes||''))a.notes=`Target ${v}L`});
+ const missing=[...C.grist.map(g=>g.n),...C.kettle.map(h=>h.n),...C.whirl.map(h=>h.n),...C.dry.map(h=>h.n)].filter(n=>/not yet a Breww stock item/.test((MAL[n]||HOP[n]||{}).note||''));
+ if(missing.length)warn.push('Not a Breww stock item yet, so it won’t map on import: '+[...new Set(missing)].join(', ')+'.');
+ return {text:yobj(d,0),warn}}
+const xe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+function buildXml(){const C=lastC,t=R.t,lov=e=>+((N(e)*.508+.76)/1.3546).toFixed(2);const el=(k,v)=>v==null||v===''?'':`<${k}>${xe(v)}</${k}>`;
+ const blk=(tag,o)=>`<${tag}>`+Object.entries(o).map(([k,v])=>el(k,v)).join('')+`</${tag}>`;
+ const F=C.grist.map(g=>blk('FERMENTABLE',{NAME:g.n,VERSION:1,TYPE:'Grain',AMOUNT:r3(g.kg),YIELD:+(g.ext/386*100).toFixed(1),COLOR:lov(g.col),NOTES:`${(g.p*100).toFixed(1)}% of grist, ${g.col} EBC, ${g.ext} L°/kg`})).join('');
+ const Hh=[...C.kettle.map(h=>blk('HOP',{NAME:h.n,VERSION:1,ALPHA:N(h.alpha)||0,AMOUNT:r3(h.kg),USE:h.a==='First wort'?'First Wort':'Boil',TIME:h.a==='First wort'?60:parseInt(h.a)||60,FORM:'Pellet',NOTES:`${h.a}, ${h.ibu.toFixed(1)} IBU`})),
+  ...C.whirl.map(h=>blk('HOP',{NAME:h.n,VERSION:1,ALPHA:N(h.alpha)||0,AMOUNT:r3(h.kg),USE:'Aroma',TIME:0,FORM:'Pellet',NOTES:`${h.a}, ${(h.p*100).toFixed(0)}% of whirlpool oil`})),
+  ...C.dry.map(h=>blk('HOP',{NAME:h.n,VERSION:1,ALPHA:N(h.alpha)||0,AMOUNT:r3(h.kg),USE:'Dry Hop',TIME:0,FORM:'Pellet',NOTES:h.a})),
+  ...(C.tetra.kg>0?[blk('HOP',{NAME:'Tetra',VERSION:1,ALPHA:9,AMOUNT:+C.tetra.kg.toFixed(4),USE:'Dry Hop',TIME:0,FORM:'Pellet',NOTES:`Tetra hop extract, post centrifuge, ${(C.tetra.kg*1000).toFixed(1)} ml for ${C.tetra.ibu} perceived IBU`})]:[])].join('');
+ const Mi=C.salts.map(s=>blk('MISC',{NAME:s.n,VERSION:1,TYPE:'Water Agent',USE:'Mash',TIME:0,AMOUNT:+(s.amt/1000).toFixed(4),AMOUNT_IS_WEIGHT:s.unit==='L'?'FALSE':'TRUE',NOTES:`${s.rate} per hL, added with the grist`})).join('');
+ const mv=k=>N(R.mash[k][0]),mr=k=>R.mash[k];
+ const x=`<?xml version="1.0" encoding="UTF-8"?>\n<RECIPES><RECIPE>`+Object.entries({NAME:R.name,VERSION:1,TYPE:'All Grain',BREWER:'Triple Point Brewing',BATCH_SIZE:N(t.wort),BOIL_SIZE:+C.vol.copper.toFixed(1),BOIL_TIME:60,EFFICIENCY:+(N(t.eff)*100).toFixed(1),
+  OG:+C.vol.og.toFixed(4),FG:+C.vol.fg.toFixed(4),EST_ABV:N(t.abv),IBU:N(t.ibu),EST_COLOR:lov(C.colour),NOTES:`From the recipe calculator. Target ${N(t.colour)} EBC, ${N(t.ibu)} IBU incl. Tetra. Beer in Breww: ${R.beer||R.name}.`}).map(([k,v])=>el(k,v)).join('')
+  +blk('EQUIPMENT',{NAME:'Triple Point Brewhouse',VERSION:1,BOIL_SIZE:+C.vol.copper.toFixed(1),BATCH_SIZE:N(t.wort)})
+  +`<FERMENTABLES>${F}</FERMENTABLES><HOPS>${Hh}</HOPS><YEASTS/><MISCS>${Mi}</MISCS><WATERS/>`
+  +`<MASH>${el('NAME','Single infusion')}${el('VERSION',1)}${el('GRAIN_TEMP',mv('grain_t'))}${el('SPARGE_TEMP',mv('hlt'))}${el('PH',mv('ph'))}${el('NOTES',`Base cover ${mv('base')} L then ${Math.round(C.mash.main)} L main mash liquor. Strike ${mv('strike')} °C (${mr('strike')[1]}–${mr('strike')[2]}). Mash-in ${mv('mashin')} min. Sparge ${Math.round(C.vol.sparge)} L.`)}<MASH_STEPS>`
+  +blk('MASH_STEP',{NAME:'Saccharification',VERSION:1,TYPE:'Infusion',INFUSE_AMOUNT:+C.vol.init.toFixed(1),STEP_TEMP:mv('mash_t'),STEP_TIME:mv('stand'),DESCRIPTION:`Mash at ${mv('mash_t')} °C (${mr('mash_t')[1]}–${mr('mash_t')[2]}), pH ${mv('ph')}, ${N(t.ratio)} L/kg`})
+  +blk('MASH_STEP',{NAME:'Mash out',VERSION:1,TYPE:'Temperature',STEP_TEMP:mv('mashout'),STEP_TIME:mv('rest'),RAMP_TIME:mv('ramp'),DESCRIPTION:`Raise to ${mv('mashout')} °C over ${mv('ramp')} min, stand ${mv('rest')} min, vorlauf ${mv('vorlauf')} min`})
+  +`</MASH_STEPS></MASH></RECIPE></RECIPES>\n`;
+ return x.replace(/></g,'>\n<')}
+let ovFile=null;
+function showOv(title,note,text,file,mime){$('#ovt').textContent=title;$('#ovn').textContent=note;$('#ovtxt').value=text;$('#ovm').textContent='';ovFile={file,mime,text};$('#ovd').hidden=!dl;$('#ov').classList.add('on');$('#ovc').focus()}
+$('#bYaml').onclick=()=>{const {text,warn}=buildYaml();showOv('Breww recipe (YAML)',`Built on your Lapland process: every stage and step comes across, with this recipe’s ingredients, liquor, mash and gravity targets dropped in. Yeast and fermentation steps stay as Lapland’s. ${warn.join(' ')}`,text,slug(R.name)+'.breww-recipe.yaml','application/x-yaml')};
+$('#bXml').onclick=()=>showOv('BeerXML',`Ingredients and a basic mash only, no process steps. In Breww: Production → View → Recipes → Import BeerXML file. No yeast is included.`,buildXml(),slug(R.name)+'.xml','application/xml');
+$('#ovx').onclick=()=>$('#ov').classList.remove('on');addEventListener('keydown',e=>{if(e.key==='Escape')$('#ov').classList.remove('on')});
+$('#ovc').onclick=async()=>{try{await navigator.clipboard.writeText($('#ovtxt').value);$('#ovm').textContent='Copied. Paste into a text editor and save with the file name below.'}catch(e){$('#ovtxt').select();$('#ovm').textContent='Press Ctrl+C (Cmd+C on Mac) to copy.'}};
+$('#ovd').onclick=async()=>{try{await dl.save({filename:ovFile.file,data:new Blob([ovFile.text],{type:ovFile.mime})});$('#ovm').textContent='Saved '+ovFile.file}catch(e){$('#ovm').textContent='Download didn’t go through. Use Copy instead.'}};
+
+// ---------- manual refresh: fires the weekly scheduled task now
+const TRIG='trig_017NkaKsgU4fdVZxtziucEQv',CCR='Claude Code Remote';
+$('#bRefresh').onclick=async e=>{const b=e.target,m=$('#rmsg');
+ const mcp=CL?await CL.use('mcp'):null;if(!mcp){m.textContent='Refreshing works when this page is open in Claude and you’re signed in.';return}
+ b.disabled=true;m.textContent='Starting the refresh…';
+ try{await mcp.callTool(CCR,'fire_trigger',{trigger_id:TRIG});
+  m.textContent='Refresh started. It usually takes 5–10 minutes. The lists here update by themselves when it’s done.'+(listsDirty?' Save your list edits first, or they’ll hold off the update.':'')}
+ catch(err){const c=err&&err.code;
+  m.textContent=c==='server_not_connected'||c==='needs_reauth'?'Claude Code isn’t connected for your account. Check claude.ai Settings → Connectors.'
+   :c==='approval_required'||c==='not_in_manifest'||c==='consent_required'?'The refresh needs your OK. Press the button again and allow it when Claude asks.'
+   :c==='tool_error'?'The scheduled refresh couldn’t start: '+(err.message||'unknown reason')+'. It may have been deleted or paused.'
+   :c==='blocked_by_policy'?'Running scheduled tasks isn’t available from this page for your account.'
+   :c==='server_unavailable'||c==='upstream_error'?'No answer from Claude Code. The refresh may still have started; check back in 10 minutes before pressing again.'
+   :'Couldn’t start the refresh ('+(c||'error')+').'}
+ finally{setTimeout(()=>b.disabled=false,30000)}};
+
+// ---------- start
+async function start(){
+ try{const [l,tp,rs]=await Promise.all(['lists.json','template.json','recipes.json'].map(f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.json()})));LISTS=l;TPL=tp;STARTERS=rs}
+ catch(e){$('#msg').textContent='Couldn’t load the ingredient lists. Reload the page.';return}
+ indexLists();let draft=null;try{draft=JSON.parse(localStorage.getItem('rc-draft')||'null')}catch(e){}
+ if(draft&&draft.R)loadRecipe(draft.id,draft.R);else loadRecipe(null,STARTERS.cryo);route();
+ if(CL){db=await CL.use('db');dl=await CL.use('downloads')}else{db=localDb();dl=fileDl;$('#bRefresh').parentElement.hidden=true;
+  $('#lmsg').textContent='On the website, list changes apply in this browser until you reload. Lists update from Breww every Monday.';say('Recipes you save on this website stay in this browser.',8000)}
+ renderSaved();
+ if(!db){say('Not signed in: recipes save in this browser only.',8000);return}
+ const to=setTimeout(()=>say('Saved recipes are taking a while to load.'),10000);
+ db.collection('recipes').onSnapshot(s=>{clearTimeout(to);saved={};s.docs.forEach(d=>saved[d.id]=d.data());
+  if(!curId){const hit=Object.keys(saved).find(i=>saved[i].name===R.name);if(hit&&!draft)curId=hit}renderSaved();dirty()},e=>say('Couldn’t load saved recipes.'));
+ for(const L of ['malts','hops','salts','adds','others'])db.doc('lists/'+L).onSnapshot(s=>{if(!s.exists||listsDirty)return;const d=s.data();
+  LISTS[L]=L==='adds'?d.items:JSON.parse(JSON.stringify(d.items));if(d.updated)LISTS.updated=d.updated;if(d.source)LISTS.source=d.source;indexLists();build();paint();if(!$('#v-lists').hidden)renderLists()},()=>{});
+}
+start();
+}
+</script>
+</body>
+</html>
